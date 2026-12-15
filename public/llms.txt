@@ -1,0 +1,12 @@
+# Echelontix
+
+> Nigeria's premier live entertainment, campus festival, nightlife, and VIP event ticketing ecosystem powered by instant dynamic QR access passes and Nigerian Naira (NGN) pricing.
+
+## Key Pages
+- [Home & Featured Events](https://www.echelontix.com.ng/): Curated headliners, smart event search, categories, and organizer onboarding.
+- [Explore Live Experiences](https://www.echelontix.com.ng/explore): Filterable directory separating Live Events, Upcoming Events, and Past Events across Lagos, Abuja, Port Harcourt, and 60+ Nigerian campuses.
+
+## Ticketing & Features
+- **Currency**: All ticket tiers (Regular, VIP, VVIP, Private Tables) are priced in Nigerian Naira (`₦` / `NGN`).
+- **Delivery**: Instant digital access pass with verifiable QR token and high-DPI PDF download.
+- **For Organizers**: Event publishing, real-time ticket purchase telemetry, and live gate QR verification.

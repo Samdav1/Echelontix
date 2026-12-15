@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Allow: /explore
+Disallow: /api/
+Disallow: /organizer
+Disallow: /create-event
+Disallow: /gate-scanner
+Disallow: /my-tickets
+
+Sitemap: https://www.echelontix.com.ng/sitemap.xml
+Agentmap: https://www.echelontix.com.ng/.well-known/ard.json

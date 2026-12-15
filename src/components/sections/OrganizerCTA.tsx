@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'motion/react';
 import { Zap, Clock, ShieldCheck, TrendingUp, ArrowRight, Sparkles, QrCode } from 'lucide-react';
 import { Button } from '../ui/Button';
 

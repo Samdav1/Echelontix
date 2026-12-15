@@ -143,6 +143,7 @@ export const SmartSearch: React.FC<SmartSearchProps> = ({
             <input
               id="smart-search-keyword-input"
               type="text"
+              aria-label="Search concerts, raves, and campus festivals"
               placeholder="Search concerts, raves, campus fests..."
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
@@ -158,8 +159,10 @@ export const SmartSearch: React.FC<SmartSearchProps> = ({
             />
             {searchQuery && (
               <button
+                type="button"
+                aria-label="Clear search"
                 onClick={() => onSearchChange('')}
-                className="text-zinc-500 hover:text-white p-1"
+                className="text-zinc-400 hover:text-white p-1"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -171,6 +174,7 @@ export const SmartSearch: React.FC<SmartSearchProps> = ({
             <MapPin className="w-4 h-4 text-[#E5A93C] mr-2.5 flex-shrink-0" />
             <select
               id="smart-search-location-select"
+              aria-label="Filter events by location"
               value={selectedLocation}
               onChange={(e) => onLocationChange(e.target.value)}
               className="w-full bg-transparent text-white text-xs sm:text-sm focus:outline-none cursor-pointer"
@@ -188,6 +192,7 @@ export const SmartSearch: React.FC<SmartSearchProps> = ({
             <Calendar className="w-4 h-4 text-[#E5A93C] mr-2.5 flex-shrink-0" />
             <select
               id="smart-search-date-select"
+              aria-label="Filter events by date"
               value={selectedDate}
               onChange={(e) => onDateChange(e.target.value)}
               className="w-full bg-transparent text-white text-xs sm:text-sm focus:outline-none cursor-pointer"
@@ -222,7 +227,7 @@ export const SmartSearch: React.FC<SmartSearchProps> = ({
 
         {/* Trending Searches Row */}
         <div className="mt-3 pt-3 border-t border-white/6 flex items-center gap-2 overflow-x-auto custom-scrollbar text-xs">
-          <div className="flex items-center gap-1 text-zinc-500 font-mono flex-shrink-0">
+          <div className="flex items-center gap-1 text-zinc-400 font-mono flex-shrink-0">
             <Flame className="w-3.5 h-3.5 text-amber-500" />
             <span>Trending:</span>
           </div>

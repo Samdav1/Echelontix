@@ -81,23 +81,27 @@ export const TestimonialsSection: React.FC = () => {
                 <img
                   src={current.authorAvatar}
                   alt={current.authorName}
+                  width={56}
+                  height={56}
+                  loading="lazy"
+                  decoding="async"
                   className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover border-2 border-[#E5A93C]/60"
                 />
                 <div className="text-left">
                   <div className="flex items-center gap-1.5">
-                    <h4 className="text-base sm:text-lg font-bold text-white">
+                    <h3 className="text-base sm:text-lg font-bold text-white">
                       {current.authorName}
-                    </h4>
+                    </h3>
                     {current.verified && (
                       <span title="Verified Ticket Holder">
                         <ShieldCheck className="w-4 h-4 text-[#E5A93C]" />
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-xs text-zinc-300">
                     {current.role} • <span className="text-[#FDE68A]">{current.universityOrCity}</span>
                   </p>
-                  <p className="text-[10px] text-zinc-500 font-mono mt-0.5">
+                  <p className="text-[10px] text-zinc-300 font-mono mt-0.5">
                     Attended: {current.eventAttended}
                   </p>
                 </div>
@@ -107,19 +111,25 @@ export const TestimonialsSection: React.FC = () => {
 
           {/* Navigation Controls */}
           <div className="flex items-center justify-between mt-8 pt-6 border-t border-white/8">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
               {TESTIMONIALS_DATA.map((_, idx) => (
                 <button
                   key={idx}
+                  type="button"
                   onClick={() => {
                     setIsAutoPlay(false);
                     setCurrentIndex(idx);
                   }}
-                  className={`h-2 rounded-full transition-all duration-300 ${
-                    currentIndex === idx ? 'w-8 bg-[#E5A93C]' : 'w-2 bg-white/20 hover:bg-white/40'
-                  }`}
+                  className="min-w-7 min-h-7 flex items-center justify-center cursor-pointer"
                   aria-label={`Go to slide ${idx + 1}`}
-                />
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-2 rounded-full transition-all duration-300 ${
+                      currentIndex === idx ? 'w-7 bg-[#E5A93C]' : 'w-2 bg-white/30 hover:bg-white/50'
+                    }`}
+                  />
+                </button>
               ))}
             </div>
 

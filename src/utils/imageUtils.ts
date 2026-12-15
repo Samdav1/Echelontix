@@ -23,6 +23,43 @@ function optimizeCloudinaryUrl(url: string): string {
   return `${url.slice(0, idx + marker.length)}f_auto,q_auto,w_800,c_limit/${afterUpload}`;
 }
 
+export interface CardImageProps {
+  src: string;
+  srcSet?: string;
+  sizes?: string;
+}
+
+/**
+ * Generates responsive srcset/sizes with eco compression for Cloudinary event card thumbnails.
+ */
+export function getCloudinaryCardImageProps(url: string): CardImageProps {
+  if (!url || !url.includes('res.cloudinary.com/') || !url.includes('/image/upload/')) {
+    return { src: url };
+  }
+
+  const marker = '/image/upload/';
+  const idx = url.indexOf(marker);
+  if (idx === -1) return { src: url };
+
+  const prefix = url.slice(0, idx + marker.length);
+  const afterUpload = url.slice(idx + marker.length);
+  const slashIdx = afterUpload.indexOf('/');
+  const firstSegment = slashIdx !== -1 ? afterUpload.slice(0, slashIdx) : '';
+  const hasExistingTransform =
+    Boolean(firstSegment) &&
+    (firstSegment.includes(',') || /^(?:w_|h_|q_|f_|c_|e_|g_)/.test(firstSegment));
+  const restPath = hasExistingTransform ? afterUpload.slice(slashIdx + 1) : afterUpload;
+
+  const buildUrl = (width: number) =>
+    `${prefix}f_auto,q_auto:eco,w_${width},c_limit/${restPath}`;
+
+  return {
+    src: buildUrl(540),
+    srcSet: `${buildUrl(360)} 360w, ${buildUrl(540)} 540w, ${buildUrl(800)} 800w`,
+    sizes: '(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 320px',
+  };
+}
+
 /**
  * Resolves relative backend upload paths, Cloudinary URLs, and data URLs
  * into a displayable, mobile-optimized image URL.

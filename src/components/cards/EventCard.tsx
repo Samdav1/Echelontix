@@ -3,6 +3,7 @@ import { MapPin, Star, Heart, Ticket, Users, ShieldCheck, Sparkles } from 'lucid
 import { EventItem } from '../../types';
 import { formatNaira, formatShortDate, getEventTimeStatus } from '../../utils/formatters';
 import { getTicketPurchaseCount } from '../../services/api';
+import { getCloudinaryCardImageProps } from '../../utils/imageUtils';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 
@@ -28,6 +29,7 @@ export const EventCard: React.FC<EventCardProps> = ({
   const formattedPrice = formatNaira(event.startingPrice);
   const purchaseCount = getTicketPurchaseCount(event);
   const capacityPercent = Math.min(100, Math.round((purchaseCount / Math.max(1, event.maxCapacity)) * 100));
+  const cardImageProps = getCloudinaryCardImageProps(event.image);
 
   return (
     <div
@@ -39,8 +41,10 @@ export const EventCard: React.FC<EventCardProps> = ({
         className="relative h-36 sm:h-52 md:h-60 w-full overflow-hidden cursor-pointer"
       >
         <img
-          src={event.image}
+          {...cardImageProps}
           alt={event.title}
+          width={400}
+          height={300}
           loading="lazy"
           decoding="async"
           className="w-full h-full object-cover transition-transform duration-300 ease-out sm:group-hover:scale-105 brightness-95 sm:group-hover:brightness-105"
@@ -105,6 +109,10 @@ export const EventCard: React.FC<EventCardProps> = ({
           <img
             src={event.organizer.avatar}
             alt={event.organizer.name}
+            width={16}
+            height={16}
+            loading="lazy"
+            decoding="async"
             className="w-3 h-3 sm:w-4 sm:h-4 rounded-full object-cover"
           />
           <span className="max-w-18.75 sm:max-w-30 truncate">{event.organizer.name}</span>
@@ -158,7 +166,7 @@ export const EventCard: React.FC<EventCardProps> = ({
                 </span>
               )}
             </span>
-            <span className="hidden sm:inline text-zinc-500 font-mono">{event.time}</span>
+            <span className="hidden sm:inline text-zinc-400 font-mono">{event.time}</span>
           </div>
           <div className="w-full bg-white/5 rounded-full h-1 sm:h-1.5 overflow-hidden">
             <div
@@ -175,7 +183,7 @@ export const EventCard: React.FC<EventCardProps> = ({
         {/* Price & Action Row */}
         <div className="flex items-center justify-between gap-1 sm:gap-3 pt-1 sm:pt-2">
           <div className="min-w-0">
-            <span className="text-[8px] sm:text-[10px] text-zinc-500 uppercase tracking-wider block truncate">From</span>
+            <span className="text-[8px] sm:text-[10px] text-zinc-400 uppercase tracking-wider block truncate">From</span>
             <span className="text-xs sm:text-base md:text-lg font-extrabold text-white font-mono truncate block">
               {formattedPrice}
             </span>

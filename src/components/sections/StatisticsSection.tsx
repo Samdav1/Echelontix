@@ -1,5 +1,4 @@
 import React, { useMemo } from 'react';
-import { motion } from 'motion/react';
 import { Users, Calendar, MapPin, ShieldCheck, Sparkles } from 'lucide-react';
 import { EventItem } from '../../types';
 
@@ -72,10 +71,9 @@ export const StatisticsSection: React.FC<StatisticsSectionProps> = ({ events = [
           {stats.map((stat, idx) => {
             const Icon = stat.icon;
             return (
-              <motion.div
+              <div
                 key={idx}
-                whileHover={{ y: -4 }}
-                className="p-6 sm:p-7 rounded-2xl bg-[#0E0E16] border border-white/10 hover:border-[#E5A93C]/50 transition-all flex flex-col justify-between group shadow-xl"
+                className="p-6 sm:p-7 rounded-2xl bg-[#0E0E16] border border-white/10 hover:border-[#E5A93C]/50 sm:hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between group shadow-xl"
               >
                 <div className="flex items-center justify-between mb-4">
                   <span className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400">
@@ -95,7 +93,7 @@ export const StatisticsSection: React.FC<StatisticsSectionProps> = ({ events = [
                 <p className="text-[11px] sm:text-xs text-zinc-400 mt-2 line-clamp-1 font-mono">
                   {stat.sub}
                 </p>
-              </motion.div>
+              </div>
             );
           })}
         </div>

@@ -1,0 +1,17 @@
+{
+  "@context": "https://agenticresourcediscovery.org/contexts/v0.91.jsonld",
+  "entries": [
+    {
+      "identifier": "urn:air:echelontix:web:events-catalog",
+      "displayName": "Echelontix Live Events Directory",
+      "type": "WebCatalog",
+      "url": "https://www.echelontix.com.ng/explore",
+      "description": "Discover concerts, nightlife, campus festivals, tech summits, and VIP gatherings across Nigeria with real-time Naira ticket pricing and QR gate passes.",
+      "representativeQueries": [
+        "Find upcoming concerts and nightlife events in Lagos",
+        "Browse live and upcoming campus events on Echelontix",
+        "Check Naira ticket tiers and availability for events"
+      ]
+    }
+  ]
+}

@@ -72,7 +72,7 @@ const OrganizerAuthModal = lazy(() =>
 );
 
 const RouteLoadingFallback: React.FC = () => (
-  <div className="min-h-[65vh] flex flex-col items-center justify-center gap-3 text-zinc-400">
+  <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-zinc-400">
     <Loader2 className="w-7 h-7 animate-spin text-[#E5A93C]" />
     <span className="text-xs font-mono uppercase tracking-widest">Loading...</span>
   </div>
@@ -875,7 +875,7 @@ export default function App() {
       />
 
       {/* Page Router */}
-      <main className="flex-1 w-full">
+      <main className="flex-1 w-full min-h-screen">
         <div className="w-full">
         <Suspense fallback={<RouteLoadingFallback />}>
         {currentRoute === 'home' && (

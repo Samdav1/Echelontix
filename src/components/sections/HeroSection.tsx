@@ -1,8 +1,6 @@
 import React from 'react';
-import { motion } from 'motion/react';
-import { Sparkles, ArrowRight, Play, Ticket, ShieldCheck, Zap } from 'lucide-react';
+import { Sparkles, ArrowRight, Ticket, Zap } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { Badge } from '../ui/Badge';
 
 export interface HeroSectionProps {
   liveEventCount?: number;
@@ -47,12 +45,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full z-10 text-center flex flex-col items-center">
         
         {/* Top Pill / Eyebrow */}
-        <motion.div
-          initial={{ opacity: 0, y: -15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: 'easeOut' }}
-          className="mb-6 max-w-full"
-        >
+        <div className="mb-6 max-w-full">
           {canOpenFeaturedEvent ? (
             <button
               type="button"
@@ -74,36 +67,21 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               <Sparkles className="w-3.5 h-3.5 text-[#E5A93C] shrink-0" />
             </div>
           )}
-        </motion.div>
+        </div>
 
         {/* Massive Apple-Style Headline */}
-        <motion.h1
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.1, ease: 'easeOut' }}
-          className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black font-serif tracking-tight text-white max-w-5xl leading-[1.05] sm:leading-[1.02]"
-        >
+        <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black font-serif tracking-tight text-white max-w-5xl leading-[1.05] sm:leading-[1.02]">
           WE ELEVATE <br className="hidden sm:inline" />
           <span className="text-gold-metallic">EXPERIENCES.</span>
-        </motion.h1>
+        </h1>
 
         {/* Subtitle */}
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.2, ease: 'easeOut' }}
-          className="mt-6 text-base sm:text-lg md:text-xl text-zinc-300 max-w-2xl font-light leading-relaxed"
-        >
+        <p className="mt-6 text-base sm:text-lg md:text-xl text-zinc-300 max-w-2xl font-light leading-relaxed">
          Your trusted partner in Innovation and event management. from concept to execution, we deliver unforggetable experiences that leave a lasting impact.
-        </motion.p>
+        </p>
 
         {/* Action Buttons */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.3, ease: 'easeOut' }}
-          className="mt-8 sm:mt-10 flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto"
-        >
+        <div className="mt-8 sm:mt-10 flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
           <Button
             id="hero-explore-cta"
             size="xl"
@@ -126,15 +104,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           >
             Host An Event
           </Button>
-        </motion.div>
+        </div>
 
         {/* Floating Quick Trust Highlights */}
-        <motion.div
-          initial={{ opacity: 0, y: 25 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.45 }}
-          className="mt-12 sm:mt-16 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 max-w-4xl w-full"
-        >
+        <div className="mt-12 sm:mt-16 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 max-w-4xl w-full">
           {[
             { label: 'Instant Gate Pass', desc: 'Apple & Google Wallet Ready', icon: '🎟️' },
             { label: '100% Anti-Fraud', desc: 'Dynamic encrypted QR', icon: '🔒' },
@@ -150,7 +123,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               <span className="text-[11px] text-zinc-400 mt-0.5">{item.desc}</span>
             </div>
           ))}
-        </motion.div>
+        </div>
 
       </div>
     </section>

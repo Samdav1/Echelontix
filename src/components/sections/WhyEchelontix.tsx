@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'motion/react';
 import { 
   Ticket, 
   Users, 
@@ -121,7 +120,7 @@ export const WhyEchelontix: React.FC<WhyEchelontixProps> = () => {
                     {card.highlight}
                   </span>
                   
-                  <span className="text-zinc-500 group-hover:text-white transition-colors flex items-center gap-1 font-mono">
+                  <span className="text-zinc-400 group-hover:text-white transition-colors flex items-center gap-1 font-mono">
                     Details <ArrowUpRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                   </span>
                 </div>

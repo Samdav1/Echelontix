@@ -47,9 +47,11 @@ export const Footer: React.FC<FooterProps> = ({
             >
               <div className="relative w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-full bg-linear-br from-[#1A1A24] to-[#0A0A0E] border border-[#E5A93C]/40 p-1.5 flex items-center justify-center shadow-lg shadow-[#E5A93C]/10 group-hover:border-[#E5A93C] transition-all">
               <img
-                src="/echelontix-logo.png"
+                src="/echelontix-logo.webp"
                 alt="Echelontix logo"
-                className="w-50 h-10 object-contain"
+                width={32}
+                height={32}
+                className="w-8 h-8 object-contain"
               />
             </div>
               <span className="font-serif text-2xl font-extrabold tracking-[0.16em] text-white">
@@ -97,9 +99,9 @@ export const Footer: React.FC<FooterProps> = ({
 
           {/* Col 3: Discover Experiences */}
           <div className="flex flex-col gap-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white font-mono">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white font-mono">
               Discover Experiences
-            </h4>
+            </h3>
             <ul className="flex flex-col gap-2.5 text-sm">
               <li>
                 <button onClick={() => onNavigate('explore')} className="hover:text-[#E5A93C] transition-colors cursor-pointer text-left">
@@ -134,9 +136,9 @@ export const Footer: React.FC<FooterProps> = ({
           {/* Col 4: For Organizers & Crew */}
           {isOrganizer && (
           <div className="flex flex-col gap-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white font-mono">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white font-mono">
               Organizers & Staff
-            </h4>
+            </h3>
             <ul className="flex flex-col gap-2.5 text-sm">
               <li>
                 <button onClick={onOpenCreateEvent} className="hover:text-[#E5A93C] transition-colors cursor-pointer text-left flex items-center gap-1 font-semibold text-zinc-200">
@@ -167,9 +169,9 @@ export const Footer: React.FC<FooterProps> = ({
 
           {/* Col 5: Hub Locations & Support */}
           <div className="flex flex-col gap-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white font-mono">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white font-mono">
               Hubs & Concierge
-            </h4>
+            </h3>
             <div className="flex flex-col gap-2 text-xs text-zinc-400">
               <div className="flex items-start gap-2">
                 <MapPin className="w-4 h-4 text-[#E5A93C] shrink-0 mt-0.5" />
@@ -186,7 +188,7 @@ export const Footer: React.FC<FooterProps> = ({
             </div>
 
             <div className="pt-2">
-              <span className="text-[11px] text-zinc-500 block mb-1 font-mono uppercase">Operating Hubs:</span>
+              <span className="text-[11px] text-zinc-300 block mb-1 font-mono uppercase">Operating Hubs:</span>
               <div className="flex flex-wrap gap-1.5">
                 {['🇳🇬 Lagos', '🇳🇬 Abuja', '🇳🇬 Port Harcourt', '🇬🇭 Accra', '🇬🇧 London'].map((city, idx) => (
                   <span key={idx} className="text-[11px] px-2 py-0.5 bg-white/5 border border-white/10 rounded-md text-zinc-300">
@@ -199,12 +201,12 @@ export const Footer: React.FC<FooterProps> = ({
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-400">
           <p>© {new Date().getFullYear()} Echelontix Inc. All rights reserved. Elevating African live entertainment.</p>
           <div className="flex items-center gap-6">
-            <button onClick={() => onNavigate('home')} className="hover:text-zinc-300 transition-colors">Privacy</button>
-            <button onClick={() => onNavigate('home')} className="hover:text-zinc-300 transition-colors">Terms</button>
-            <button onClick={() => onNavigate('gate-scanner')} className="hover:text-zinc-300 transition-colors">Door Marshal</button>
+            <button onClick={() => onNavigate('home')} className="hover:text-white transition-colors cursor-pointer">Privacy</button>
+            <button onClick={() => onNavigate('home')} className="hover:text-white transition-colors cursor-pointer">Terms</button>
+            <button onClick={() => onNavigate('gate-scanner')} className="hover:text-white transition-colors cursor-pointer">Door Marshal</button>
           </div>
         </div>
 

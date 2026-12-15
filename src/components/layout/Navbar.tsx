@@ -95,8 +95,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <div className="relative w-10 h-10 sm:w-10 sm:h-10 shrink-0 rounded-full bg-linear-br from-[#1A1A24] to-[#0A0A0E] border border-[#E5A93C]/40 p-1.5 flex items-center justify-center shadow-lg shadow-[#E5A93C]/10 group-hover:border-[#E5A93C] transition-all">
               <img
-                src="/echelontix-logo.png"
+                src="/echelontix-logo.webp"
                 alt="Echelontix logo"
+                width={32}
+                height={32}
                 className="w-8 h-8 object-contain"
               />
             </div>

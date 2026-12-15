@@ -246,6 +246,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({
             <Search className="w-4 h-4 text-[#E5A93C] mr-2.5 shrink-0" />
             <input
               type="text"
+              aria-label="Search events by artist, venue, or name"
               placeholder="Search by artist, venue, rave name..."
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
@@ -257,6 +258,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({
           <div className="md:col-span-3 flex items-center bg-[#151522] rounded-xl border border-white/8 px-3 py-2.5">
             <MapPin className="w-4 h-4 text-[#E5A93C] mr-2 shrink-0" />
             <select
+              aria-label="Filter events by location"
               value={selectedLocation}
               onChange={(e) => onLocationChange(e.target.value)}
               className="w-full bg-transparent text-white text-xs focus:outline-none cursor-pointer"
@@ -273,6 +275,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({
           <div className="md:col-span-4 flex items-center bg-[#151522] rounded-xl border border-white/8 px-3 py-2.5">
             <ArrowUpDown className="w-4 h-4 text-[#E5A93C] mr-2 shrink-0" />
             <select
+              aria-label="Sort events"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as 'trending' | 'date' | 'price_asc' | 'price_desc' | 'rating')}
               className="w-full bg-transparent text-white text-xs focus:outline-none cursor-pointer"
@@ -306,8 +309,10 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({
 
           {/* Reset Filters button */}
           <button
+            type="button"
+            aria-label="Reset all filters"
             onClick={handleResetFilters}
-            className="flex items-center gap-1 text-[11px] sm:text-xs text-zinc-400 hover:text-[#E5A93C] whitespace-nowrap px-2 py-1 transition-colors cursor-pointer shrink-0"
+            className="flex items-center gap-1 text-[11px] sm:text-xs text-zinc-300 hover:text-[#E5A93C] whitespace-nowrap px-2 py-1 transition-colors cursor-pointer shrink-0"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span className="hidden xs:inline">Reset Filters</span>

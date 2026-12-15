@@ -1,6 +1,5 @@
 import React from 'react';
-import { motion } from 'motion/react';
-import { Users, MessageSquare, Sparkles, ArrowRight, ShieldCheck, Heart } from 'lucide-react';
+import { Users, MessageSquare, ArrowRight, ShieldCheck } from 'lucide-react';
 import { Button } from '../ui/Button';
 
 export interface CommunitySectionProps {
@@ -22,11 +21,15 @@ export const CommunitySection: React.FC<CommunitySectionProps> = ({
         <div className="relative rounded-3xl overflow-hidden border border-white/12 bg-gradient-to-br from-[#12121D] via-[#0E0E16] to-[#07070B] shadow-2xl p-8 sm:p-12 lg:p-16">
           
           {/* Background Atmospheric Imagery with Vignette */}
-          <div 
-            className="absolute inset-0 opacity-20 mix-blend-luminosity bg-cover bg-center pointer-events-none"
-            style={{
-              backgroundImage: "url('https://images.unsplash.com/photo-1492684223066-81342ee5ff30?q=80&w=1600&auto=format&fit=crop')",
-            }}
+          <img
+            src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=900&q=55&fm=webp"
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            width={900}
+            height={500}
+            className="absolute inset-0 w-full h-full object-cover opacity-20 mix-blend-luminosity pointer-events-none"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#0E0E16] via-[#0E0E16]/80 to-transparent" />
 

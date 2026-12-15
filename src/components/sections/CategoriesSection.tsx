@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'motion/react';
 import { 
   Music, 
   Wine, 
@@ -36,7 +35,7 @@ export const CategoriesSection: React.FC<CategoriesSectionProps> = ({
       title: 'Music & Concerts',
       count: '42+ Live',
       icon: Music,
-      image: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=600&auto=format&fit=crop',
+      image: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=65&w=480&auto=format&fit=crop',
       color: 'from-amber-600/30 to-black',
       tag: 'Afrobeats / Live'
     },
@@ -45,7 +44,7 @@ export const CategoriesSection: React.FC<CategoriesSectionProps> = ({
       title: 'Nightlife & Raves',
       count: '28+ Live',
       icon: Wine,
-      image: 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?q=80&w=600&auto=format&fit=crop',
+      image: 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?q=65&w=480&auto=format&fit=crop',
       color: 'from-purple-600/30 to-black',
       tag: 'After-Hours / VI'
     },
@@ -54,7 +53,7 @@ export const CategoriesSection: React.FC<CategoriesSectionProps> = ({
       title: 'Campus Soundclash',
       count: '19+ Hubs',
       icon: GraduationCap,
-      image: 'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?q=80&w=600&auto=format&fit=crop',
+      image: 'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?q=65&w=480&auto=format&fit=crop',
       color: 'from-indigo-600/30 to-black',
       tag: 'UNILAG / Covenant / UI'
     },
@@ -63,7 +62,7 @@ export const CategoriesSection: React.FC<CategoriesSectionProps> = ({
       title: 'Tech & Summits',
       count: '15+ Summits',
       icon: Cpu,
-      image: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=600&auto=format&fit=crop',
+      image: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=65&w=480&auto=format&fit=crop',
       color: 'from-cyan-600/30 to-black',
       tag: 'AI / VC / Builders'
     },
@@ -72,7 +71,7 @@ export const CategoriesSection: React.FC<CategoriesSectionProps> = ({
       title: 'Comedy & Theatre',
       count: '12+ Shows',
       icon: Smile,
-      image: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?q=80&w=600&auto=format&fit=crop',
+      image: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?q=65&w=480&auto=format&fit=crop',
       color: 'from-rose-600/30 to-black',
       tag: 'Stand-up / Galas'
     },
@@ -81,7 +80,7 @@ export const CategoriesSection: React.FC<CategoriesSectionProps> = ({
       title: 'VIP Rooftops & Galas',
       count: '8+ Exclusive',
       icon: Crown,
-      image: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?q=80&w=600&auto=format&fit=crop',
+      image: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?q=65&w=480&auto=format&fit=crop',
       color: 'from-yellow-600/30 to-black',
       tag: 'Private Tables / Concierge'
     },
@@ -90,7 +89,7 @@ export const CategoriesSection: React.FC<CategoriesSectionProps> = ({
       title: 'Sports & Esports',
       count: '9+ Tournaments',
       icon: Gamepad2,
-      image: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?q=80&w=600&auto=format&fit=crop',
+      image: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?q=65&w=480&auto=format&fit=crop',
       color: 'from-emerald-600/30 to-black',
       tag: 'LAN / Football Watch'
     },
@@ -99,7 +98,7 @@ export const CategoriesSection: React.FC<CategoriesSectionProps> = ({
       title: 'Workshops & Business',
       count: '14+ Masterclasses',
       icon: Briefcase,
-      image: 'https://images.unsplash.com/photo-1475721027785-f74eccf877e2?q=80&w=600&auto=format&fit=crop',
+      image: 'https://images.unsplash.com/photo-1475721027785-f74eccf877e2?q=65&w=480&auto=format&fit=crop',
       color: 'from-blue-600/30 to-black',
       tag: 'Mastery / Growth'
     }
@@ -128,17 +127,19 @@ export const CategoriesSection: React.FC<CategoriesSectionProps> = ({
           {categoryList.map((cat, idx) => {
             const Icon = cat.icon;
             return (
-              <motion.div
+              <div
                 key={idx}
-                whileHover={{ y: -5, scale: 1.02 }}
                 onClick={() => onSelectCategory(cat.name)}
-                className="group relative h-36 sm:h-52 md:h-56 rounded-xl sm:rounded-2xl overflow-hidden cursor-pointer border border-white/10 hover:border-[#E5A93C]/60 shadow-xl transition-all duration-300 flex flex-col justify-end p-3 sm:p-5"
+                className="group relative h-36 sm:h-52 md:h-56 rounded-xl sm:rounded-2xl overflow-hidden cursor-pointer border border-white/10 hover:border-[#E5A93C]/60 shadow-xl transition-all duration-300 sm:hover:-translate-y-1 flex flex-col justify-end p-3 sm:p-5"
               >
                 {/* Background Image with Ambient Color Overlay */}
                 <img
                   src={cat.image}
                   alt={cat.title}
+                  width={480}
+                  height={320}
                   loading="lazy"
+                  decoding="async"
                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110 brightness-75 group-hover:brightness-90"
                 />
                 
@@ -165,7 +166,7 @@ export const CategoriesSection: React.FC<CategoriesSectionProps> = ({
                     <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white/50 group-hover:text-[#E5A93C] group-hover:translate-x-1 transition-all flex-shrink-0 ml-1" />
                   </h3>
                 </div>
-              </motion.div>
+              </div>
             );
           })}
         </div>

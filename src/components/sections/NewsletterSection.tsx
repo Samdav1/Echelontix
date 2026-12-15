@@ -53,6 +53,7 @@ export const NewsletterSection: React.FC = () => {
                   id="newsletter-email-input"
                   type="email"
                   required
+                  aria-label="Email address for VIP alerts"
                   placeholder="Enter your email or phone number"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -74,7 +75,7 @@ export const NewsletterSection: React.FC = () => {
             </form>
           )}
 
-          <div className="mt-4 flex items-center justify-center gap-4 text-[11px] text-zinc-500">
+          <div className="mt-4 flex items-center justify-center gap-4 text-[11px] text-zinc-400">
             <span>🔒 Zero Spam</span>
             <span>•</span>
             <span>⚡ Instant Opt-out</span>
