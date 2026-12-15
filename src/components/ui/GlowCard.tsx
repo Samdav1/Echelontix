@@ -1,7 +1,6 @@
 import React from 'react';
-import { motion, HTMLMotionProps } from 'motion/react';
 
-export interface GlowCardProps extends HTMLMotionProps<'div'> {
+export interface GlowCardProps extends React.HTMLAttributes<HTMLDivElement> {
   glowColor?: 'gold' | 'emerald' | 'subtle';
   hoverEffect?: boolean;
   className?: string;
@@ -22,12 +21,11 @@ export const GlowCard: React.FC<GlowCardProps> = ({
   }[glowColor];
 
   return (
-    <motion.div
-      whileHover={hoverEffect ? { y: -4, transition: { duration: 0.2 } } : undefined}
-      className={`relative bg-[#0E0E16]/90 backdrop-blur-md rounded-2xl border border-white/8 transition-all duration-300 ${hoverEffect ? glowClasses : ''} ${className}`}
+    <div
+      className={`relative bg-[#0E0E16]/90 backdrop-blur-md rounded-2xl border border-white/8 transition-[transform,border-color,box-shadow] duration-200 ${hoverEffect ? `sm:hover:-translate-y-1 ${glowClasses}` : ''} ${className}`}
       {...props}
     >
       {children}
-    </motion.div>
+    </div>
   );
 };

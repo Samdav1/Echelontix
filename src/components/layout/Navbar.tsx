@@ -78,9 +78,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
+      className={`fixed top-0 left-0 right-0 z-40 transition-colors duration-200 ${
         isScrolled
-          ? 'bg-[#070709]/95 backdrop-blur-xl border-b border-white/8 py-3 shadow-2xl shadow-black/80'
+          ? 'bg-[#070709]/95 border-b border-white/8 py-3 shadow-2xl shadow-black/80'
           : 'bg-linear-to-b from-black/90 via-black/50 to-transparent py-4'
       }`}
     >

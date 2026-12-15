@@ -115,36 +115,50 @@ export const HomePage: React.FC<HomePageProps> = ({
       />
 
       {/* Component 4: Why Echelontix */}
-      <WhyEchelontix />
+      <div className="cv-auto">
+        <WhyEchelontix />
+      </div>
 
       {/* Component 6: Categories Bento Grid */}
-      <CategoriesSection
-        events={upcomingEvents}
-        onSelectCategory={(cat) => {
-          onCategoryChange(cat);
-          onNavigate('explore');
-        }}
-      />
+      <div className="cv-auto">
+        <CategoriesSection
+          events={upcomingEvents}
+          onSelectCategory={(cat) => {
+            onCategoryChange(cat);
+            onNavigate('explore');
+          }}
+        />
+      </div>
 
       {/* Component 7: Community */}
-      <CommunitySection
-        onJoinCommunityClick={onOpenJoinCommunity}
-      />
+      <div className="cv-auto">
+        <CommunitySection
+          onJoinCommunityClick={onOpenJoinCommunity}
+        />
+      </div>
 
       {/* Component 8: Organizer CTA */}
-      <OrganizerCTA
-        onStartSellingClick={handleHostClick}
-        onOpenScannerDemo={onOpenScannerDemo}
-      />
+      <div className="cv-auto">
+        <OrganizerCTA
+          onStartSellingClick={handleHostClick}
+          onOpenScannerDemo={onOpenScannerDemo}
+        />
+      </div>
 
       {/* Component 10: Statistics */}
-      <StatisticsSection events={events} />
+      <div className="cv-auto">
+        <StatisticsSection events={events} />
+      </div>
 
       {/* Component 9: Testimonials */}
-      <TestimonialsSection />
+      <div className="cv-auto">
+        <TestimonialsSection />
+      </div>
 
       {/* Component 11: Newsletter */}
-      <NewsletterSection />
+      <div className="cv-auto">
+        <NewsletterSection />
+      </div>
     </div>
   );
 };

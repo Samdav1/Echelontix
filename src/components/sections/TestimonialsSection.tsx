@@ -65,8 +65,7 @@ export const TestimonialsSection: React.FC = () => {
                 {[...Array(5)].map((_, i) => (
                   <Star
                     key={i}
-                    className="w-5 h-5 fill-[#E5A93C] text-[#E5A93C] animate-pulse"
-                    style={{ animationDelay: `${i * 150}ms` }}
+                    className="w-5 h-5 fill-[#E5A93C] text-[#E5A93C]"
                   />
                 ))}
               </div>

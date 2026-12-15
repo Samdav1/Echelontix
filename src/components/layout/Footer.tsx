@@ -33,7 +33,7 @@ export const Footer: React.FC<FooterProps> = ({
   onOpenCommunity = () => onNavigate('community'),
 }) => {
   return (
-    <footer className="bg-[#050508] text-zinc-400 border-t border-white/8 pt-16 pb-24 lg:pb-12">
+    <footer className="cv-auto bg-[#050508] text-zinc-400 border-t border-white/8 pt-16 pb-24 lg:pb-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Main 4-Column Layout */}

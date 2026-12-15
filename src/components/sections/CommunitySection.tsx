@@ -29,7 +29,7 @@ export const CommunitySection: React.FC<CommunitySectionProps> = ({
             decoding="async"
             width={900}
             height={500}
-            className="absolute inset-0 w-full h-full object-cover opacity-20 mix-blend-luminosity pointer-events-none"
+            className="absolute inset-0 w-full h-full object-cover opacity-20 grayscale pointer-events-none"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#0E0E16] via-[#0E0E16]/80 to-transparent" />
 

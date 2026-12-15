@@ -6,6 +6,11 @@
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    overscroll-behavior-x: none;
+  }
+
   :root {
     --gold-primary: #e0b159;
     --gold-light: #F7D070;
@@ -23,7 +28,8 @@
     font-family: var(--font-sans);
     background-color: var(--bg-dark);
     color: #F3F4F6;
-    overflow-x: hidden;
+    /* clip (unlike hidden) does not create an extra scroll container, keeping touch scrolling on the compositor */
+    overflow-x: clip;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -74,6 +80,12 @@
   -webkit-backdrop-filter: blur(20px);
 }
 
+.custom-scrollbar {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -114,7 +126,54 @@
   animation: subtleFloat 5s ease-in-out infinite;
 }
 
+/* ==========================================================================
+   SCROLL PERFORMANCE
+   Large filter blurs and backdrop-filters force the GPU to re-rasterize on
+   every scroll frame. On mid/low-end phones Chrome falls behind and paints
+   black (checkerboard) tiles, making the page look frozen.
+   ========================================================================== */
+
+/* Decorative ambient glows: replace expensive 100-160px filter blurs with a
+   cheap radial mask that gives the same soft-edged glow. */
+[class*="blur-[1"],
+.blur-3xl {
+  filter: none !important;
+  -webkit-mask-image: radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, 0.45) 45%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, 0.45) 45%, transparent 100%);
+}
+
+/* Touch devices & tablets/phones: drop all backdrop blurs (fixed navs, cards,
+   badges, modals). Their backgrounds are already 80-95% opaque, so the visual
+   difference is negligible while scrolling becomes smooth. */
+@media (max-width: 1023px), (hover: none), (pointer: coarse) {
+  *,
+  *::before,
+  *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+/* Desktop: keep the frosted look only on small overlays, never on the fixed
+   navigation bars that sit above all scrolling content. */
+header.fixed,
+nav.fixed {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Defer offscreen section rendering so fast scrolling never exhausts GPU tile memory */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html,
+  .custom-scrollbar {
+    scroll-behavior: auto;
+  }
+
   .animate-float,
   .animate-ping,
   .animate-pulse,
