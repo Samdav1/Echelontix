@@ -91,7 +91,7 @@ export const OrganizerCTA: React.FC<OrganizerCTAProps> = ({
               <div className="relative rounded-2xl bg-[#0B0B12] border border-white/12 p-5 shadow-2xl space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-white/8">
                   <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_#34d399]" />
                     <span className="text-xs font-mono font-bold text-white uppercase tracking-wider">Live Event Telemetry</span>
                   </div>
                   <span className="text-[10px] px-2 py-0.5 bg-[#E5A93C]/20 text-[#FDE68A] rounded font-mono font-bold">FLOW D'ÉTAT</span>

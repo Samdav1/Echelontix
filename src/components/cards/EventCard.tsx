@@ -63,7 +63,7 @@ export const EventCard: React.FC<EventCardProps> = ({
         <div className="absolute top-2 right-2 sm:top-3.5 sm:right-3.5 flex items-center gap-1">
           {isLive && (
             <span className="inline-flex items-center gap-1 bg-emerald-500/20 text-emerald-200 border border-emerald-400/50 text-[8px] sm:text-[10px] px-1.5 py-0.5 rounded-full font-bold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
               <span>Live Now</span>
             </span>
           )}

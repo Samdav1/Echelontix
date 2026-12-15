@@ -344,7 +344,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({
               {tab.dot && (
                 <span
                   className={`w-2 h-2 rounded-full ${
-                    isActive ? 'bg-black animate-ping' : 'bg-emerald-400 animate-ping'
+                    isActive ? 'bg-black' : 'bg-emerald-400 shadow-[0_0_8px_#34d399]'
                   }`}
                 />
               )}

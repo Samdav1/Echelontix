@@ -1,21 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { Star, ChevronLeft, ChevronRight, Quote, ShieldCheck, Sparkles } from 'lucide-react';
 import { TESTIMONIALS_DATA } from '../../services/mockData';
 
 export const TestimonialsSection: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAutoPlay, setIsAutoPlay] = useState(true);
+  const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
-    if (!isAutoPlay) return;
+    if (!isAutoPlay || isPaused) return;
     const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       setCurrentIndex((prev) => (prev + 1) % TESTIMONIALS_DATA.length);
     }, 6000);
     return () => clearInterval(interval);
-  }, [isAutoPlay]);
-
-  const current = TESTIMONIALS_DATA[currentIndex];
+  }, [isAutoPlay, isPaused]);
 
   const handlePrev = () => {
     setIsAutoPlay(false);
@@ -47,66 +46,75 @@ export const TestimonialsSection: React.FC = () => {
         </h2>
 
         {/* Testimonial Card Slider */}
-        <div className="relative bg-[#0E0E18]/90 backdrop-blur-xl border border-white/10 rounded-3xl p-6 sm:p-12 shadow-2xl shadow-black/80">
+        <div
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          className="relative bg-[#0E0E18]/95 border border-white/10 rounded-3xl p-6 sm:p-12 shadow-2xl shadow-black/80 [overflow-anchor:none]"
+        >
           
           <Quote className="w-12 h-12 text-[#E5A93C]/20 absolute top-6 left-6 pointer-events-none" />
 
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={current.id}
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.35 }}
-              className="flex flex-col items-center"
-            >
-              {/* Star Rating */}
-              <div className="flex items-center gap-1.5 mb-6">
-                {[...Array(5)].map((_, i) => (
-                  <Star
-                    key={i}
-                    className="w-5 h-5 fill-[#E5A93C] text-[#E5A93C]"
-                  />
-                ))}
-              </div>
-
-              {/* Quote text */}
-              <p className="text-lg sm:text-2xl text-zinc-100 font-serif leading-relaxed max-w-3xl mb-8">
-                “{current.comment}”
-              </p>
-
-              {/* Author Row */}
-              <div className="flex items-center gap-4">
-                <img
-                  src={current.authorAvatar}
-                  alt={current.authorName}
-                  width={56}
-                  height={56}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover border-2 border-[#E5A93C]/60"
-                />
-                <div className="text-left">
-                  <div className="flex items-center gap-1.5">
-                    <h3 className="text-base sm:text-lg font-bold text-white">
-                      {current.authorName}
-                    </h3>
-                    {current.verified && (
-                      <span title="Verified Ticket Holder">
-                        <ShieldCheck className="w-4 h-4 text-[#E5A93C]" />
-                      </span>
-                    )}
+          <div className="grid grid-cols-1 items-center">
+            {TESTIMONIALS_DATA.map((item, idx) => {
+              const isActive = idx === currentIndex;
+              return (
+                <div
+                  key={item.id}
+                  aria-hidden={!isActive}
+                  className={`col-start-1 row-start-1 flex flex-col items-center transition-opacity duration-300 ease-out ${
+                    isActive
+                      ? 'opacity-100 z-10'
+                      : 'opacity-0 pointer-events-none select-none z-0'
+                  }`}
+                >
+                  {/* Star Rating */}
+                  <div className="flex items-center gap-1.5 mb-6">
+                    {[...Array(5)].map((_, i) => (
+                      <Star
+                        key={i}
+                        className="w-5 h-5 fill-[#E5A93C] text-[#E5A93C]"
+                      />
+                    ))}
                   </div>
-                  <p className="text-xs text-zinc-300">
-                    {current.role} • <span className="text-[#FDE68A]">{current.universityOrCity}</span>
+
+                  {/* Quote text */}
+                  <p className="text-lg sm:text-2xl text-zinc-100 font-serif leading-relaxed max-w-3xl mb-8">
+                    “{item.comment}”
                   </p>
-                  <p className="text-[10px] text-zinc-300 font-mono mt-0.5">
-                    Attended: {current.eventAttended}
-                  </p>
+
+                  {/* Author Row */}
+                  <div className="flex items-center gap-4">
+                    <img
+                      src={item.authorAvatar}
+                      alt={item.authorName}
+                      width={56}
+                      height={56}
+                      decoding="async"
+                      className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover border-2 border-[#E5A93C]/60"
+                    />
+                    <div className="text-left">
+                      <div className="flex items-center gap-1.5">
+                        <h3 className="text-base sm:text-lg font-bold text-white">
+                          {item.authorName}
+                        </h3>
+                        {item.verified && (
+                          <span title="Verified Ticket Holder">
+                            <ShieldCheck className="w-4 h-4 text-[#E5A93C]" />
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-zinc-300">
+                        {item.role} • <span className="text-[#FDE68A]">{item.universityOrCity}</span>
+                      </p>
+                      <p className="text-[10px] text-zinc-300 font-mono mt-0.5">
+                        Attended: {item.eventAttended}
+                      </p>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </motion.div>
-          </AnimatePresence>
+              );
+            })}
+          </div>
 
           {/* Navigation Controls */}
           <div className="flex items-center justify-between mt-8 pt-6 border-t border-white/8">

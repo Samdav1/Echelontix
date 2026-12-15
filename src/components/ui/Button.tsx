@@ -1,7 +1,6 @@
 import React from 'react';
-import { motion, HTMLMotionProps } from 'motion/react';
 
-export interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'children'> {
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'gold' | 'glass' | 'outline' | 'ghost' | 'danger';
   size?: 'sm' | 'md' | 'lg' | 'xl';
   isLoading?: boolean;
@@ -30,18 +29,16 @@ export const Button: React.FC<ButtonProps> = ({
 
   const variantClasses = {
     gold: 'bg-gradient-to-r from-[#FDE68A] via-[#E5A93C] to-[#C27803] text-black font-bold shadow-lg shadow-[#E5A93C]/20 hover:shadow-[#E5A93C]/40 hover:brightness-110 active:scale-[0.98] border border-[#FDE68A]/40',
-    glass: 'bg-[#14141E]/80 backdrop-blur-md text-white border border-white/10 hover:border-[#E5A93C]/50 hover:bg-[#1C1C2A] active:scale-[0.98]',
+    glass: 'bg-[#14141E]/95 text-white border border-white/10 hover:border-[#E5A93C]/50 hover:bg-[#1C1C2A] active:scale-[0.98]',
     outline: 'bg-transparent text-[#E5A93C] border border-[#E5A93C]/60 hover:bg-[#E5A93C]/10 hover:border-[#E5A93C] active:scale-[0.98]',
     ghost: 'bg-transparent text-zinc-300 hover:text-white hover:bg-white/5 active:scale-[0.98]',
     danger: 'bg-rose-600/90 text-white hover:bg-rose-500 active:scale-[0.98] border border-rose-400/30'
   }[variant];
 
   return (
-    <motion.button
-      whileHover={disabled || isLoading ? undefined : { scale: 1.02 }}
-      whileTap={disabled || isLoading ? undefined : { scale: 0.97 }}
+    <button
       disabled={disabled || isLoading}
-      className={`inline-flex items-center justify-center transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 select-none ${sizeClasses} ${variantClasses} ${className}`}
+      className={`inline-flex items-center justify-center transition-[transform,background-color,border-color,box-shadow,color,filter] duration-200 cursor-pointer sm:hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 select-none ${sizeClasses} ${variantClasses} ${className}`}
       {...props}
     >
       {isLoading ? (
@@ -59,6 +56,6 @@ export const Button: React.FC<ButtonProps> = ({
           {rightIcon && <span className="shrink-0">{rightIcon}</span>}
         </>
       )}
-    </motion.button>
+    </button>
   );
 };

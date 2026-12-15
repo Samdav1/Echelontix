@@ -68,16 +68,12 @@
 }
 
 .glass-panel {
-  background: rgba(14, 14, 20, 0.75);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(14, 14, 20, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .glass-nav {
-  background: rgba(7, 7, 9, 0.82);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: rgba(7, 7, 9, 0.94);
 }
 
 .custom-scrollbar {
@@ -133,39 +129,23 @@
    black (checkerboard) tiles, making the page look frozen.
    ========================================================================== */
 
-/* Decorative ambient glows: replace expensive 100-160px filter blurs with a
-   cheap radial mask that gives the same soft-edged glow. */
+/* Decorative ambient glows: replace expensive 100-160px filter blurs and
+   GPU alpha-mask passes with a zero-mask radial background. */
 [class*="blur-[1"],
 .blur-3xl {
   filter: none !important;
-  -webkit-mask-image: radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, 0.45) 45%, transparent 100%);
-  mask-image: radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, 0.45) 45%, transparent 100%);
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  background: radial-gradient(closest-side, rgba(229, 169, 60, 0.09) 0%, rgba(229, 169, 60, 0.03) 50%, transparent 100%) !important;
 }
 
-/* Touch devices & tablets/phones: drop all backdrop blurs (fixed navs, cards,
-   badges, modals). Their backgrounds are already 80-95% opaque, so the visual
-   difference is negligible while scrolling becomes smooth. */
-@media (max-width: 1023px), (hover: none), (pointer: coarse) {
-  *,
-  *::before,
-  *::after {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-  }
-}
-
-/* Desktop: keep the frosted look only on small overlays, never on the fixed
-   navigation bars that sit above all scrolling content. */
-header.fixed,
-nav.fixed {
+/* Eliminate backdrop-filter GPU readback passes across all viewports so scrolling
+   stays compositor-only without frame drops or black checkerboard tiles. */
+*,
+*::before,
+*::after {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-}
-
-/* Defer offscreen section rendering so fast scrolling never exhausts GPU tile memory */
-.cv-auto {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 600px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -560,7 +560,7 @@ export default function App() {
   };
 
   const handleNavigate = (route: string) => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
 
     if (
       (route === 'organizer' || route === 'gate-scanner') &&
@@ -656,7 +656,7 @@ export default function App() {
     setIsLoadingSelectedEvent(false);
     setSelectedTierId(tierId);
     setCurrentRoute('event-details');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
 
   const handleQuickBuy = (event: EventItem, tierId?: string) => {
@@ -976,7 +976,7 @@ export default function App() {
               onSignupInitiated={(pending) => {
                 setPendingSignup(pending);
                 setCurrentRoute('verify-email');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
                 showToast(`Verification code sent to ${pending.email}!`);
               }}
               onNavigate={handleNavigate}

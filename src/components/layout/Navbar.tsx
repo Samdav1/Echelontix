@@ -50,9 +50,19 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [dashboardMenuOpen, setDashboardMenuOpen] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
+    let ticking = false;
+    const updateScrollState = () => {
+      ticking = false;
+      const next = window.scrollY > 20;
+      setIsScrolled((prev) => (prev === next ? prev : next));
     };
+    const handleScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(updateScrollState);
+      }
+    };
+    updateScrollState();
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
@@ -108,7 +118,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span className="whitespace-nowrap font-serif text-lg sm:text-xl font-extrabold tracking-[0.16em] text-white group-hover:text-gold-bright transition-colors">
                   ECHELON<span className="text-[#E5A93C]">TIX</span>
                 </span>
-                <span className="w-1.5 h-1.5 rounded-full bg-[#E5A93C] animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#E5A93C] shadow-[0_0_8px_#E5A93C]" />
               </div>
             
             </div>
