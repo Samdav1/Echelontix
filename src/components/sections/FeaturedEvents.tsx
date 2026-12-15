@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Sparkles, ArrowRight, Flame, Trophy, Compass, Ticket, Music, Globe, ChevronRight } from 'lucide-react';
+import { Sparkles, ArrowRight, Compass, Ticket, Globe, ChevronRight } from 'lucide-react';
 import { EventItem } from '../../types';
 import { EventCard } from '../cards/EventCard';
 import { Button } from '../ui/Button';
@@ -142,31 +141,18 @@ export const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
             )}
           </div>
         ) : (
-        <motion.div 
-          layout
-          className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-6"
-        >
-          <AnimatePresence mode="popLayout">
-            {displayedEvents.map((event) => (
-              <motion.div
-                layout
-                key={event.id}
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                transition={{ duration: 0.25 }}
-              >
-                <EventCard
-                  event={event}
-                  isSaved={savedEventIds.includes(event.id)}
-                  onToggleSave={onToggleSave}
-                  onSelectEvent={onSelectEvent}
-                  onQuickBuy={onQuickBuy}
-                />
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </motion.div>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-6">
+          {displayedEvents.map((event) => (
+            <EventCard
+              key={event.id}
+              event={event}
+              isSaved={savedEventIds.includes(event.id)}
+              onToggleSave={onToggleSave}
+              onSelectEvent={onSelectEvent}
+              onQuickBuy={onQuickBuy}
+            />
+          ))}
+        </div>
         )}
 
         {!isLoading && !(error && events.length === 0) && filteredEvents.length === 0 && (
@@ -183,11 +169,7 @@ export const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
         )}
 
         {/* Dedicated "Explore Events" Banner linking to the Explore Page */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
+        <div
           className="mt-8 sm:mt-12 rounded-2xl sm:rounded-3xl bg-gradient-to-r from-[#141422] via-[#10101C] to-[#181510] border border-[#E5A93C]/30 p-5 sm:p-8 relative overflow-hidden shadow-2xl"
         >
           {/* Subtle Ambient Glow */}
@@ -221,7 +203,7 @@ export const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
               </Button>
             </div>
           </div>
-        </motion.div>
+        </div>
 
       </div>
     </section>

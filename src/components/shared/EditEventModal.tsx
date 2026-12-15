@@ -127,15 +127,24 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
   ) => {
     setFormData((current) => {
       if (!current) return current;
+      const updatedTiers = current.ticketTiers.map((tier) => {
+        if (tier.id !== tierId) return tier;
+        if (field === 'name') return { ...tier, name: value };
+        if (field === 'price') return { ...tier, price: Number(value) || 0 };
+        const cap = Number(value) || 0;
+        return { ...tier, total: cap, available: cap };
+      });
+      const validPrices = updatedTiers.map((t) => t.price).filter((p) => !Number.isNaN(p));
+      const nextStartingPrice = validPrices.length > 0 ? Math.min(...validPrices) : current.startingPrice;
+      const primaryTierPrice = updatedTiers.length > 0 ? String(updatedTiers[0].price ?? 0) : current.backendPrices?.price;
+
       return {
         ...current,
-        ticketTiers: current.ticketTiers.map((tier) => {
-          if (tier.id !== tierId) return tier;
-          if (field === 'name') return { ...tier, name: value };
-          if (field === 'price') return { ...tier, price: Number(value) || 0 };
-          const cap = Number(value) || 0;
-          return { ...tier, total: cap, available: cap };
-        }),
+        startingPrice: nextStartingPrice,
+        backendPrices: current.backendPrices
+          ? { ...current.backendPrices, price: primaryTierPrice ?? current.backendPrices.price }
+          : undefined,
+        ticketTiers: updatedTiers,
       };
     });
   };
@@ -159,11 +168,11 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
       await onSave(
         {
           ...formData,
-          slug: formData.title
+          slug: `${formData.title
             .toLowerCase()
             .trim()
             .replace(/[^\w\s-]/g, '')
-            .replace(/\s+/g, '-'),
+            .replace(/\s+/g, '-')}-${formData.id}`,
           tags: [
             ...new Set([
               ...formData.tags.filter(

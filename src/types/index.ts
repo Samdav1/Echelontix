@@ -65,6 +65,8 @@ export interface EventItem {
   rating: number;
   reviewsCount: number;
   attendeesCount: number;
+  purchaseCount?: number;
+  ticketsSold?: number;
   maxCapacity: number;
   isFeatured?: boolean;
   isTrending?: boolean;

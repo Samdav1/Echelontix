@@ -132,11 +132,22 @@ export const OrganizerDashboardPage: React.FC<OrganizerDashboardPageProps> = ({
     }
   }, [events, selectedEventId]);
 
-  // Calculated Real-time Metrics from backend dashboard or hosted events
-  const displayEvents =
-    dashboardMetrics?.events && dashboardMetrics.events.length > 0
-      ? dashboardMetrics.events
-      : events;
+  // Merge full creator event details (events) with dashboard telemetry (revenue/tickets)
+  // so updated titles, venues, images, tiers, and payout fields never get overwritten by partial dashboard summaries.
+  const displayEvents = React.useMemo(() => {
+    const dashList = dashboardMetrics?.events || [];
+    if (events.length === 0) return dashList;
+    const dashById = new Map(dashList.map((d) => [d.id, d]));
+    return events.map((ev) => {
+      const dash = dashById.get(ev.id);
+      if (!dash) return ev;
+      return {
+        ...ev,
+        revenue: dash.revenue !== undefined ? dash.revenue : ev.revenue,
+        attendeesCount: Math.max(ev.attendeesCount || 0, dash.attendeesCount || 0),
+      };
+    });
+  }, [events, dashboardMetrics?.events]);
   const grossSalesNGN =
     dashboardMetrics?.totalRevenue ??
     displayEvents.reduce((sum, ev) => sum + (ev.revenue ?? ev.startingPrice * (ev.attendeesCount || 0)), 0);

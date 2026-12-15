@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
+import { Loader2 } from 'lucide-react';
 import { SAMPLE_EVENTS } from './services/mockData';
 import { EventItem, PendingSignupData, PurchasedTicket, UserProfile } from './types';
 import {
@@ -7,7 +8,10 @@ import {
   CreatorDashboardData,
   deleteEvent,
   getAllEvents,
+  getAttendedEvents,
   getAuthToken,
+  getCachedAllEvents,
+  getCachedEventById,
   getCreatorDashboard,
   getCreatorEvents,
   getCurrentProfile,
@@ -22,28 +26,57 @@ import {
   getEventPath,
 } from './utils/eventLinks';
 
-// Layout Components
+// Layout & Home Components (kept eager for fast initial paint)
 import { Navbar } from './components/layout/Navbar';
 import { MobileNav } from './components/layout/MobileNav';
 import { Footer } from './components/layout/Footer';
-
-// Pages
 import { HomePage } from './views/HomePage';
-import { ExplorePage } from './views/ExplorePage';
-import { EventDetailsPage } from './views/EventDetailsPage';
-import { LoginPage } from './views/LoginPage';
-import { SignUpPage } from './views/SignUpPage';
-import { ForgotPasswordPage } from './views/ForgotPasswordPage';
-import { VerifyEmailPage } from './views/VerifyEmailPage';
-import { OrganizerDashboardPage } from './views/OrganizerDashboardPage';
-import { UserDashboardPage } from './views/UserDashboardPage';
-import { CreateEventPage } from './views/CreateEventPage';
-import { GateScannerPage } from './views/GateScannerPage';
-
-// Shared Modals
-import { CommunityJoinModal } from './components/shared/CommunityJoinModal';
-import { OrganizerAuthModal } from './components/shared/OrganizerAuthModal';
 import { GuestOnlyRoute, ProtectedRoute } from './components/shared/ProtectedRoute';
+
+// Lazy-loaded Secondary Pages & Modals (smaller mobile JS payload)
+const ExplorePage = lazy(() =>
+  import('./views/ExplorePage').then((m) => ({ default: m.ExplorePage }))
+);
+const EventDetailsPage = lazy(() =>
+  import('./views/EventDetailsPage').then((m) => ({ default: m.EventDetailsPage }))
+);
+const LoginPage = lazy(() =>
+  import('./views/LoginPage').then((m) => ({ default: m.LoginPage }))
+);
+const SignUpPage = lazy(() =>
+  import('./views/SignUpPage').then((m) => ({ default: m.SignUpPage }))
+);
+const ForgotPasswordPage = lazy(() =>
+  import('./views/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage }))
+);
+const VerifyEmailPage = lazy(() =>
+  import('./views/VerifyEmailPage').then((m) => ({ default: m.VerifyEmailPage }))
+);
+const OrganizerDashboardPage = lazy(() =>
+  import('./views/OrganizerDashboardPage').then((m) => ({ default: m.OrganizerDashboardPage }))
+);
+const UserDashboardPage = lazy(() =>
+  import('./views/UserDashboardPage').then((m) => ({ default: m.UserDashboardPage }))
+);
+const CreateEventPage = lazy(() =>
+  import('./views/CreateEventPage').then((m) => ({ default: m.CreateEventPage }))
+);
+const GateScannerPage = lazy(() =>
+  import('./views/GateScannerPage').then((m) => ({ default: m.GateScannerPage }))
+);
+const CommunityJoinModal = lazy(() =>
+  import('./components/shared/CommunityJoinModal').then((m) => ({ default: m.CommunityJoinModal }))
+);
+const OrganizerAuthModal = lazy(() =>
+  import('./components/shared/OrganizerAuthModal').then((m) => ({ default: m.OrganizerAuthModal }))
+);
+
+const RouteLoadingFallback: React.FC = () => (
+  <div className="min-h-[65vh] flex flex-col items-center justify-center gap-3 text-zinc-400">
+    <Loader2 className="w-7 h-7 animate-spin text-[#E5A93C]" />
+    <span className="text-xs font-mono uppercase tracking-widest">Loading...</span>
+  </div>
+);
 
 export type AppRoute = 
   | 'home' 
@@ -109,6 +142,58 @@ function getInitialEventIdentifier(): string | null {
   );
 }
 
+function getTicketIdentityKeys(ticket: PurchasedTicket): string[] {
+  return [ticket.ticketId, ticket.qrCodeValue]
+    .map((val) => String(val || '').trim().toLowerCase())
+    .filter(Boolean);
+}
+
+function mergePurchasedTickets(
+  backendTickets: PurchasedTicket[],
+  localTickets: PurchasedTicket[]
+): PurchasedTicket[] {
+  if (backendTickets.length === 0) return localTickets;
+
+  const localByKey = new Map<string, PurchasedTicket>();
+  for (const lt of localTickets) {
+    for (const key of getTicketIdentityKeys(lt)) {
+      if (!localByKey.has(key)) {
+        localByKey.set(key, lt);
+      }
+    }
+  }
+
+  const matchedLocal = new Set<PurchasedTicket>();
+  const mergedBackend = backendTickets.map((bt) => {
+    let matched: PurchasedTicket | undefined;
+    for (const key of getTicketIdentityKeys(bt)) {
+      const candidate = localByKey.get(key);
+      if (candidate) {
+        matched = candidate;
+        break;
+      }
+    }
+    if (!matched) return bt;
+
+    matchedLocal.add(matched);
+    return {
+      ...bt,
+      orderId: matched.orderId || bt.orderId,
+      pricePaid: bt.pricePaid > 0 ? bt.pricePaid : matched.pricePaid ?? 0,
+      quantity: matched.quantity > 1 ? matched.quantity : bt.quantity,
+      holderName:
+        matched.holderName && matched.holderName !== 'VIP Guest'
+          ? matched.holderName
+          : bt.holderName,
+      holderPhone: matched.holderPhone || bt.holderPhone,
+      seatNumber: matched.seatNumber || bt.seatNumber,
+    };
+  });
+
+  const localOnly = localTickets.filter((lt) => !matchedLocal.has(lt));
+  return [...mergedBackend, ...localOnly];
+}
+
 export default function App() {
   // Navigation Route State
   const [currentRoute, setCurrentRoute] = useState<AppRoute>(getInitialRouteFromPath);
@@ -123,13 +208,15 @@ export default function App() {
     isApiConfigured() && Boolean(getAuthToken())
   );
 
-  // Core Data
-  const [events, setEvents] = useState<EventItem[]>(() =>
-    isApiConfigured() ? [] : SAMPLE_EVENTS
-  );
-  const [isLoadingEvents, setIsLoadingEvents] = useState<boolean>(() =>
-    isApiConfigured()
-  );
+  // Core Data (hydrated instantly from local SWR cache when available)
+  const [events, setEvents] = useState<EventItem[]>(() => {
+    if (!isApiConfigured()) return SAMPLE_EVENTS;
+    return getCachedAllEvents() || [];
+  });
+  const [isLoadingEvents, setIsLoadingEvents] = useState<boolean>(() => {
+    if (!isApiConfigured()) return false;
+    return !(getCachedAllEvents()?.length);
+  });
   const [eventsError, setEventsError] = useState<string | null>(null);
   const [savedEventIds, setSavedEventIds] = useState<string[]>(() => {
     if (typeof window === 'undefined') return [];
@@ -168,7 +255,15 @@ export default function App() {
     if (!isApiConfigured()) {
       return findEventByIdentifier(SAMPLE_EVENTS, initialIdentifier) || SAMPLE_EVENTS[0];
     }
-    return null;
+    const cachedAll = getCachedAllEvents();
+    if (initialIdentifier) {
+      if (cachedAll) {
+        const matched = findEventByIdentifier(cachedAll, initialIdentifier);
+        if (matched) return matched;
+      }
+      return getCachedEventById(extractEventIdFromSlug(initialIdentifier));
+    }
+    return cachedAll?.[0] || null;
   });
 
   // Tickets stored in state + browser storage for guest accessibility
@@ -188,15 +283,18 @@ export default function App() {
   });
 
   // Hydrate events and authenticated user profile from backend on mount
-  const refreshAllEvents = useCallback(async () => {
+  const refreshAllEvents = useCallback(async (forceRefresh = false) => {
     if (!isApiConfigured()) {
       setIsLoadingEvents(false);
       return;
     }
-    setIsLoadingEvents(true);
+    setEvents((current) => {
+      if (current.length === 0) setIsLoadingEvents(true);
+      return current;
+    });
     setEventsError(null);
     try {
-      const liveEvents = await getAllEvents();
+      const liveEvents = await getAllEvents(forceRefresh);
       setEvents(liveEvents);
       setSelectedEvent((prev) => {
         const currentIdentifier =
@@ -212,9 +310,10 @@ export default function App() {
           if (prev) return prev;
           return null;
         }
-        return prev && liveEvents.some((ev) => ev.id === prev.id)
-          ? prev
-          : liveEvents[0] || null;
+        if (prev) {
+          return liveEvents.find((ev) => ev.id === prev.id) || liveEvents[0] || null;
+        }
+        return liveEvents[0] || null;
       });
     } catch (err) {
       const msg =
@@ -228,25 +327,41 @@ export default function App() {
     }
   }, []);
 
-  const refreshCreatorData = useCallback(async (user: UserProfile | null) => {
-    if (!isApiConfigured() || user?.role !== 'organizer') return;
-    const brand = (user.brandname || user.organizationName || '').trim();
-    if (!brand) return;
+  const refreshCreatorData = useCallback(
+    async (user: UserProfile | null, forceRefresh = false) => {
+      if (!isApiConfigured() || user?.role !== 'organizer') return;
+      const brand = (user.brandname || user.organizationName || '').trim();
+      if (!brand) return;
 
-    setIsLoadingOrganizer(true);
-    try {
-      const [createdEvents, dashData] = await Promise.all([
-        getCreatorEvents(brand),
-        getCreatorDashboard(brand),
-      ]);
-      setCreatorEventsList(createdEvents);
-      setCreatorDashboard(dashData);
-    } catch (err) {
-      console.error('Failed to load creator dashboard data:', err);
-    } finally {
-      setIsLoadingOrganizer(false);
-    }
-  }, []);
+      setIsLoadingOrganizer(true);
+      try {
+        const [createdEvents, dashData] = await Promise.all([
+          getCreatorEvents(brand, forceRefresh),
+          getCreatorDashboard(brand, forceRefresh),
+        ]);
+        setCreatorEventsList(createdEvents);
+        setCreatorDashboard(dashData);
+      } catch (err) {
+        console.error('Failed to load creator dashboard data:', err);
+      } finally {
+        setIsLoadingOrganizer(false);
+      }
+    },
+    []
+  );
+
+  const refreshAttendedEvents = useCallback(
+    async (user: UserProfile | null, forceRefresh = false) => {
+      if (!isApiConfigured() || !user || !getAuthToken()) return;
+      try {
+        const remoteTickets = await getAttendedEvents(forceRefresh, user);
+        setPurchasedTickets((prev) => mergePurchasedTickets(remoteTickets, prev));
+      } catch (err) {
+        console.error('Failed to load attended events:', err);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     if (!isApiConfigured()) {
@@ -261,6 +376,7 @@ export default function App() {
       getCurrentProfile()
         .then((profile) => {
           setCurrentUser(profile);
+          void refreshAttendedEvents(profile);
         })
         .catch(() => {
           clearAuthToken();
@@ -273,13 +389,19 @@ export default function App() {
       setCurrentUser(null);
       setIsAuthChecking(false);
     }
-  }, [refreshAllEvents]);
+  }, [refreshAllEvents, refreshAttendedEvents]);
 
   useEffect(() => {
     if (currentUser?.role === 'organizer' && currentRoute === 'organizer') {
       void refreshCreatorData(currentUser);
     }
   }, [currentUser, currentRoute, refreshCreatorData]);
+
+  useEffect(() => {
+    if (currentUser && currentRoute === 'my-tickets') {
+      void refreshAttendedEvents(currentUser);
+    }
+  }, [currentUser, currentRoute, refreshAttendedEvents]);
 
   // Resolve direct per-event URL (/events/:slug) from loaded events or backend API
   useEffect(() => {
@@ -502,6 +624,7 @@ export default function App() {
     setCurrentUser(user);
     setPendingSignup(null);
     showToast(welcomeMessage);
+    void refreshAttendedEvents(user, true);
 
     const canAccessPostLogin =
       postLoginRoute &&
@@ -546,6 +669,39 @@ export default function App() {
     const issued = Array.isArray(ticketsInput) ? ticketsInput : [ticketsInput];
     if (issued.length === 0) return;
     setPurchasedTickets((prev) => [...issued, ...prev]);
+
+    const targetEventId = issued[0].eventId;
+    const addedCount = issued.length;
+    setEvents((prev) =>
+      prev.map((ev) => {
+        if (ev.id !== targetEventId) return ev;
+        const nextCount = (ev.purchaseCount ?? ev.attendeesCount ?? 0) + addedCount;
+        return {
+          ...ev,
+          attendeesCount: nextCount,
+          purchaseCount: nextCount,
+          ticketsSold: nextCount,
+        };
+      })
+    );
+    setSelectedEvent((prev) => {
+      if (!prev || prev.id !== targetEventId) return prev;
+      const nextCount = (prev.purchaseCount ?? prev.attendeesCount ?? 0) + addedCount;
+      return {
+        ...prev,
+        attendeesCount: nextCount,
+        purchaseCount: nextCount,
+        ticketsSold: nextCount,
+      };
+    });
+
+    if (isApiConfigured()) {
+      void refreshAllEvents(true);
+      if (currentUser) {
+        void refreshAttendedEvents(currentUser, true);
+      }
+    }
+
     showToast(
       issued.length > 1
         ? `${issued.length} VIP Passes issued for ${issued[0].eventTitle}! 🎟️`
@@ -570,8 +726,8 @@ export default function App() {
     setCreatorEventsList((prev) => [newEvent, ...prev]);
     showToast(`Event "${newEvent.title}" published live! ⚡`);
     setCurrentRoute('organizer');
-    void refreshAllEvents();
-    void refreshCreatorData(currentUser);
+    void refreshAllEvents(true);
+    void refreshCreatorData(currentUser, true);
   };
 
   const handleEventUpdated = async (updatedEvent: EventItem, imageFile?: File | null) => {
@@ -586,19 +742,83 @@ export default function App() {
     if (isApiConfigured()) {
       const brandName =
         currentUser.brandname || currentUser.organizationName || updatedEvent.organizer.name;
-      await updateEventWithTables({
+      const persistedEvent = await updateEventWithTables({
         event: updatedEvent,
         brandName,
         imageFile,
       });
-      await Promise.all([refreshAllEvents(), refreshCreatorData(currentUser)]);
+      const resolvedUpdate = persistedEvent || updatedEvent;
+
+      // Immediately update local states so Organizer Console, Event History, Explore, Home, and Details reflect edits at once
+      setEvents((currentEvents) =>
+        currentEvents.map((event) => (event.id === resolvedUpdate.id ? resolvedUpdate : event))
+      );
+      setCreatorEventsList((currentEvents) =>
+        currentEvents.map((event) => (event.id === resolvedUpdate.id ? resolvedUpdate : event))
+      );
+      setCreatorDashboard((prev) =>
+        prev
+          ? {
+              ...prev,
+              events: prev.events.map((event) =>
+                event.id === resolvedUpdate.id
+                  ? {
+                      ...resolvedUpdate,
+                      revenue: event.revenue ?? resolvedUpdate.revenue,
+                      attendeesCount: Math.max(
+                        resolvedUpdate.attendeesCount || 0,
+                        event.attendeesCount || 0
+                      ),
+                    }
+                  : event
+              ),
+            }
+          : prev
+      );
+      if (selectedEvent?.id === resolvedUpdate.id) setSelectedEvent(resolvedUpdate);
+      setPurchasedTickets((prev) =>
+        prev.map((ticket) =>
+          ticket.eventId === resolvedUpdate.id
+            ? {
+                ...ticket,
+                eventTitle: resolvedUpdate.title,
+                eventImage: resolvedUpdate.image,
+                eventDate: resolvedUpdate.date,
+                eventTime: resolvedUpdate.time,
+                venue: resolvedUpdate.location.venue,
+                city: resolvedUpdate.location.city,
+              }
+            : ticket
+        )
+      );
+
+      await Promise.all([
+        refreshAllEvents(true),
+        refreshCreatorData(currentUser, true),
+        refreshAttendedEvents(currentUser, true),
+      ]);
     } else {
       setEvents((currentEvents) =>
         currentEvents.map((event) => (event.id === updatedEvent.id ? updatedEvent : event))
       );
+      setPurchasedTickets((prev) =>
+        prev.map((ticket) =>
+          ticket.eventId === updatedEvent.id
+            ? {
+                ...ticket,
+                eventTitle: updatedEvent.title,
+                eventImage: updatedEvent.image,
+                eventDate: updatedEvent.date,
+                eventTime: updatedEvent.time,
+                venue: updatedEvent.location.venue,
+                city: updatedEvent.location.city,
+              }
+            : ticket
+        )
+      );
+      if (selectedEvent?.id === updatedEvent.id) setSelectedEvent(updatedEvent);
     }
 
-    if (selectedEvent?.id === updatedEvent.id) setSelectedEvent(updatedEvent);
     showToast(`"${updatedEvent.title}" was updated.`);
   };
 
@@ -657,6 +877,7 @@ export default function App() {
       {/* Page Router */}
       <main className="flex-1 w-full">
         <div className="w-full">
+        <Suspense fallback={<RouteLoadingFallback />}>
         {currentRoute === 'home' && (
           <HomePage
             events={events}
@@ -817,7 +1038,16 @@ export default function App() {
               onProfileUpdated={(updated) => {
                 setCurrentUser(updated);
                 showToast('Organizer profile updated successfully!');
-                void refreshCreatorData(updated);
+                if (isApiConfigured()) {
+                  getCurrentProfile(true)
+                    .then((freshProfile) => {
+                      setCurrentUser(freshProfile);
+                      void refreshCreatorData(freshProfile, true);
+                    })
+                    .catch(() => {
+                      void refreshCreatorData(updated, true);
+                    });
+                }
               }}
             />
           </ProtectedRoute>
@@ -842,6 +1072,11 @@ export default function App() {
               onProfileUpdated={(updated) => {
                 setCurrentUser(updated);
                 showToast('Profile updated successfully!');
+                if (isApiConfigured()) {
+                  getCurrentProfile(true)
+                    .then((freshProfile) => setCurrentUser(freshProfile))
+                    .catch(() => {});
+                }
               }}
             />
           </ProtectedRoute>
@@ -878,6 +1113,7 @@ export default function App() {
             />
           </ProtectedRoute>
         )}
+        </Suspense>
         </div>
       </main>
 
@@ -899,24 +1135,30 @@ export default function App() {
       />
 
       {/* Organizer Sign In / Sign Up Choice Modal */}
-      <OrganizerAuthModal
-        isOpen={isOrganizerAuthModalOpen}
-        onClose={() => setIsOrganizerAuthModalOpen(false)}
-        onSelectSignIn={() => {
-          setAuthInitialRole('organizer');
-          handleNavigate('login');
-        }}
-        onSelectSignUp={() => {
-          setAuthInitialRole('organizer');
-          handleNavigate('signup');
-        }}
-      />
+      <Suspense fallback={null}>
+        {isOrganizerAuthModalOpen && (
+          <OrganizerAuthModal
+            isOpen={isOrganizerAuthModalOpen}
+            onClose={() => setIsOrganizerAuthModalOpen(false)}
+            onSelectSignIn={() => {
+              setAuthInitialRole('organizer');
+              handleNavigate('login');
+            }}
+            onSelectSignUp={() => {
+              setAuthInitialRole('organizer');
+              handleNavigate('signup');
+            }}
+          />
+        )}
 
-      {/* Community Lounge Join Modal */}
-      <CommunityJoinModal
-        isOpen={isCommunityModalOpen}
-        onClose={() => setIsCommunityModalOpen(false)}
-      />
+        {/* Community Lounge Join Modal */}
+        {isCommunityModalOpen && (
+          <CommunityJoinModal
+            isOpen={isCommunityModalOpen}
+            onClose={() => setIsCommunityModalOpen(false)}
+          />
+        )}
+      </Suspense>
 
     </div>
   );

@@ -2,11 +2,26 @@ import {
   EventCategory,
   EventItem,
   PendingSignupData,
+  PurchasedTicket,
   TicketTier,
   UserProfile,
 } from '../types';
 import { BANK_CODE_MAPPING } from '../utils/banks';
 import { getProcessedImageUrl } from '../utils/imageUtils';
+import {
+  CREATOR_DATA_TTL,
+  EVENT_DETAIL_TTL,
+  EVENTS_ALL_TTL,
+  USER_INTERESTS_TTL,
+  USER_PROFILE_TTL,
+  USER_TICKETS_TTL,
+  invalidateAllEventCaches,
+  invalidateCache,
+  invalidateCreatorCaches,
+  invalidateUserCaches,
+  readCache,
+  writeCache,
+} from '../utils/apiCache';
 
 export const TOKEN_STORAGE_KEY = 'token';
 export const USER_STORAGE_KEY = 'echelontix_user';
@@ -44,6 +59,8 @@ export function setAuthToken(token: string): void {
 export function clearAuthToken(): void {
   if (typeof window === 'undefined') return;
   localStorage.removeItem(TOKEN_STORAGE_KEY);
+  invalidateUserCaches();
+  invalidateCreatorCaches();
 }
 
 function extractErrorMessage(data: unknown, fallback: string): string {
@@ -82,28 +99,66 @@ interface ApiFetchOptions extends Omit<RequestInit, 'body'> {
   body?: BodyInit | Record<string, unknown> | null;
   tokenOverride?: string | null;
   absoluteUrl?: boolean;
+  skipAuth?: boolean;
+  retryGet?: boolean;
+  bustCache?: boolean;
+}
+
+function shouldUseSameOriginProxy(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    Boolean(window.location?.origin) &&
+    /^https?:/.test(window.location.origin)
+  );
+}
+
+function appendCacheBuster(url: string): string {
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}_nocache=1&_t=${Date.now()}`;
 }
 
 export async function apiFetch<T = any>(
   path: string,
   options: ApiFetchOptions = {}
 ): Promise<T> {
-  const { body, tokenOverride, absoluteUrl, headers: customHeaders, ...rest } = options;
+  const {
+    body,
+    tokenOverride,
+    absoluteUrl,
+    skipAuth,
+    retryGet,
+    bustCache,
+    headers: customHeaders,
+    ...rest
+  } = options;
 
   const baseUrl = getApiBaseUrl();
   if (!absoluteUrl && !baseUrl) {
     throw new ApiError('Service is temporarily unavailable. Please try again shortly.', 500);
   }
 
-  const targetUrl = absoluteUrl
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const useProxy = !absoluteUrl && shouldUseSameOriginProxy();
+  let targetUrl = absoluteUrl
     ? path
-    : `${baseUrl}${path.startsWith('/') ? path : `/${path}`}`;
+    : useProxy
+    ? `/api/backend${normalizedPath}`
+    : `${baseUrl}${normalizedPath}`;
+
+  if (bustCache && !absoluteUrl) {
+    targetUrl = appendCacheBuster(targetUrl);
+  }
 
   const headers = new Headers(customHeaders);
-  const token = tokenOverride !== undefined ? tokenOverride : getAuthToken();
+  const token = skipAuth ? null : tokenOverride !== undefined ? tokenOverride : getAuthToken();
 
-  // Attach Bearer token only to our own API calls (mirroring v2 interceptor)
-  if (token && (absoluteUrl ? targetUrl.startsWith(baseUrl) : true) && !headers.has('Authorization')) {
+  // Attach Bearer token only when needed and only to our own API calls
+  if (
+    !skipAuth &&
+    token &&
+    (absoluteUrl ? targetUrl.startsWith(baseUrl) : true) &&
+    !headers.has('Authorization')
+  ) {
     headers.set('Authorization', `Bearer ${token}`);
   }
 
@@ -120,11 +175,40 @@ export async function apiFetch<T = any>(
     }
   }
 
-  const response = await fetch(targetUrl, {
-    ...rest,
-    headers,
-    body: preparedBody,
-  });
+  const method = (rest.method || 'GET').toUpperCase();
+  const maxAttempts = retryGet && method === 'GET' ? 2 : 1;
+  let response: Response | null = null;
+  let lastFetchError: unknown = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      response = await fetch(targetUrl, {
+        ...rest,
+        cache: bustCache ? 'no-store' : rest.cache,
+        headers,
+        body: preparedBody,
+      });
+
+      if (retryGet && method === 'GET' && attempt < maxAttempts && [502, 503, 504].includes(response.status)) {
+        await new Promise((r) => setTimeout(r, 800));
+        continue;
+      }
+      break;
+    } catch (err) {
+      lastFetchError = err;
+      if (retryGet && method === 'GET' && attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 800));
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  if (!response) {
+    throw lastFetchError instanceof Error
+      ? lastFetchError
+      : new ApiError('Unable to reach service. Please try again.', 503);
+  }
 
   const contentType = response.headers.get('content-type') || '';
   let parsed: unknown = null;
@@ -221,8 +305,36 @@ export interface BackendEvent {
   account_number?: string;
   bank?: string;
   attendees?: number;
+  purchase_count?: number;
+  attendees_count?: number;
+  tickets_sold?: number;
+  total_tickets_sold?: number;
+  total_attendees?: number;
   maxAttendees?: number;
   revenue?: number;
+  table_categories?: BackendTable[];
+}
+
+export function getTicketPurchaseCount(
+  event?: {
+    purchaseCount?: number;
+    ticketsSold?: number;
+    attendeesCount?: number;
+    purchase_count?: number;
+    tickets_sold?: number;
+    attendees_count?: number;
+  } | null
+): number {
+  if (!event) return 0;
+  const val =
+    event.purchaseCount ??
+    event.ticketsSold ??
+    event.attendeesCount ??
+    event.purchase_count ??
+    event.tickets_sold ??
+    event.attendees_count ??
+    0;
+  return Number.isFinite(Number(val)) ? Math.max(0, Number(val)) : 0;
 }
 
 export function mapBackendEventToEventItem(
@@ -230,18 +342,30 @@ export function mapBackendEventToEventItem(
   tables: BackendTable[] = []
 ): EventItem {
   const eventId = String(rawEvent.id);
+  const rawTablesFromEvent = Array.isArray(rawEvent.table_categories)
+    ? rawEvent.table_categories
+    : [];
+  const effectiveTables = tables.length > 0 ? tables : rawTablesFromEvent;
+
   const regularPrice = parseFloat(String(rawEvent.price ?? '0')) || 0;
   const vipPrice = parseFloat(String(rawEvent.vip_price ?? '0')) || 0;
   const vvipPrice = parseFloat(String(rawEvent.vvip_price ?? '0')) || 0;
   const vvvipPrice = parseFloat(String(rawEvent.vvvip_price ?? '0')) || 0;
 
   const tiers: TicketTier[] = [];
-  const tableNames = new Set(tables.map((t) => String(t.name || '').toLowerCase().trim()));
+  const tableNames = new Set(effectiveTables.map((t) => String(t.name || '').toLowerCase().trim()));
+  const hasRegularTable = Array.from(tableNames).some(
+    (name) =>
+      name === 'regular' ||
+      name.startsWith('regular ') ||
+      name.startsWith('regular(') ||
+      name === 'free entry'
+  );
 
-  if (regularPrice >= 0 && !tableNames.has('regular')) {
+  if (regularPrice >= 0 && !hasRegularTable) {
     tiers.push({
       id: `tier-regular-${eventId}`,
-      name: regularPrice === 0 && tables.length === 0 ? 'Free Entry' : 'Regular',
+      name: regularPrice === 0 && effectiveTables.length === 0 ? 'Free Entry' : 'Regular',
       price: regularPrice,
       description: 'Standard event admission pass with digital QR verification.',
       available: 100,
@@ -291,7 +415,7 @@ export function mapBackendEventToEventItem(
     });
   }
 
-  tables.forEach((table) => {
+  effectiveTables.forEach((table) => {
     const tablePrice = parseFloat(String(table.price ?? '0')) || 0;
     const capacity = Number(table.capacity ?? 100) || 100;
     const available = Number(table.available_tables ?? capacity);
@@ -332,6 +456,24 @@ export function mapBackendEventToEventItem(
   const brandName = rawEvent.brand_name || 'Echelontix Organizer';
 
   const totalCapacityFromTiers = tiers.reduce((sum, t) => sum + (t.total || 0), 0);
+  const soldFromTables = effectiveTables.reduce((sum, table) => {
+    const capacity = Number(table.capacity ?? 0) || 0;
+    const available = Number(table.available_tables ?? capacity);
+    return sum + Math.max(0, capacity - available);
+  }, 0);
+  const explicitAttendees = Number(
+    rawEvent.purchase_count ??
+      rawEvent.tickets_sold ??
+      rawEvent.attendees_count ??
+      rawEvent.attendees ??
+      rawEvent.total_tickets_sold ??
+      rawEvent.total_attendees ??
+      0
+  );
+  const attendeesCount = Math.max(
+    Number.isFinite(explicitAttendees) ? explicitAttendees : 0,
+    soldFromTables
+  );
 
   return {
     id: eventId,
@@ -366,7 +508,9 @@ export function mapBackendEventToEventItem(
     },
     rating: 4.9,
     reviewsCount: 0,
-    attendeesCount: Number(rawEvent.attendees || 0),
+    attendeesCount,
+    purchaseCount: attendeesCount,
+    ticketsSold: attendeesCount,
     maxCapacity: Number(rawEvent.maxAttendees || totalCapacityFromTiers || 100),
     revenue: rawEvent.revenue !== undefined ? Number(rawEvent.revenue) : undefined,
     isFeatured: true,
@@ -422,11 +566,26 @@ export async function loginUser(
   return { token, user };
 }
 
-export async function getCurrentProfile(): Promise<UserProfile> {
+export function getCachedProfile(): UserProfile | null {
+  return readCache<UserProfile>('profile:me', true)?.data ?? null;
+}
+
+export async function getCurrentProfile(forceRefresh = false): Promise<UserProfile> {
+  if (!forceRefresh) {
+    const cached = readCache<UserProfile>('profile:me', false);
+    if (cached?.data) {
+      return cached.data;
+    }
+  }
+
   const profileRes = await apiFetch<Record<string, any>>('/profile/getProfile', {
     method: 'GET',
+    bustCache: forceRefresh,
+    retryGet: true,
   });
-  return mapBackendProfileToUserProfile(profileRes);
+  const mapped = mapBackendProfileToUserProfile(profileRes);
+  writeCache('profile:me', mapped, USER_PROFILE_TTL);
+  return mapped;
 }
 
 export async function signupUser(pending: PendingSignupData): Promise<void> {
@@ -618,33 +777,76 @@ export async function updateUserProfile(profile: {
     method: 'PUT',
     body: payload,
   });
+
+  invalidateCreatorCaches();
+  invalidateUserCaches();
 }
 
 // ============================================================================
 // EVENT & PAYOUT APIs
 // ============================================================================
 
-export async function getAllEvents(): Promise<EventItem[]> {
-  const data = await apiFetch<{ event?: BackendEvent[]; events?: BackendEvent[] } | BackendEvent[]>(
-    '/event/getAllEvent',
-    { method: 'GET' }
-  );
+let inFlightAllEvents: Promise<EventItem[]> | null = null;
 
-  const list = Array.isArray(data)
-    ? data
-    : Array.isArray(data?.event)
-    ? data.event
-    : Array.isArray(data?.events)
-    ? data.events
-    : [];
-
-  return list.map((ev) => mapBackendEventToEventItem(ev));
+export function getCachedAllEvents(): EventItem[] | null {
+  return readCache<EventItem[]>('events:all', true)?.data ?? null;
 }
 
-export async function getEventById(eventId: string): Promise<EventItem> {
+export function getCachedEventById(eventId: string): EventItem | null {
+  return readCache<EventItem>(`event:${eventId}`, true)?.data ?? null;
+}
+
+export async function getAllEvents(forceRefresh = false): Promise<EventItem[]> {
+  if (!forceRefresh && inFlightAllEvents) {
+    return inFlightAllEvents;
+  }
+
+  const requestPromise = (async () => {
+    const data = await apiFetch<{ event?: BackendEvent[]; events?: BackendEvent[] } | BackendEvent[]>(
+      '/event/getAllEvent',
+      {
+        method: 'GET',
+        skipAuth: true,
+        retryGet: true,
+        bustCache: forceRefresh,
+      }
+    );
+
+    const list = Array.isArray(data)
+      ? data
+      : Array.isArray(data?.event)
+      ? data.event
+      : Array.isArray(data?.events)
+      ? data.events
+      : [];
+
+    const mapped = list.map((ev) => mapBackendEventToEventItem(ev));
+    writeCache('events:all', mapped, EVENTS_ALL_TTL);
+    return mapped;
+  })();
+
+  if (!forceRefresh) {
+    inFlightAllEvents = requestPromise;
+  }
+
+  try {
+    return await requestPromise;
+  } finally {
+    if (!forceRefresh) {
+      inFlightAllEvents = null;
+    }
+  }
+}
+
+export async function getEventById(eventId: string, forceRefresh = false): Promise<EventItem> {
   const data = await apiFetch<Record<string, any>>(
     `/event/getEvent?eventId=${encodeURIComponent(eventId)}`,
-    { method: 'GET' }
+    {
+      method: 'GET',
+      skipAuth: true,
+      retryGet: true,
+      bustCache: forceRefresh,
+    }
   );
 
   let rawEvent: BackendEvent | null = null;
@@ -665,7 +867,9 @@ export async function getEventById(eventId: string): Promise<EventItem> {
     throw new ApiError('Event data format invalid or event not found.', 404);
   }
 
-  return mapBackendEventToEventItem(rawEvent, tables);
+  const mapped = mapBackendEventToEventItem(rawEvent, tables);
+  writeCache(`event:${eventId}`, mapped, EVENT_DETAIL_TTL);
+  return mapped;
 }
 
 export async function setupPaystackSubaccount(params: {
@@ -777,16 +981,31 @@ export async function createEventWithTiers(
     }
   }
 
+  invalidateAllEventCaches(eventId || undefined);
+  invalidateCreatorCaches();
+
   return { eventId, raw: eventRes };
 }
 
-export async function getCreatorEvents(brandName: string): Promise<EventItem[]> {
+export async function getCreatorEvents(
+  brandName: string,
+  forceRefresh = false
+): Promise<EventItem[]> {
+  const trimmedBrand = brandName.trim();
+  const cacheKey = `creator:events:${trimmedBrand.toLowerCase()}`;
+
   try {
     const data = await apiFetch<BackendEvent[]>(
-      `/event/getEventCreated?brand=${encodeURIComponent(brandName.trim())}`,
-      { method: 'GET' }
+      `/event/getEventCreated?brand=${encodeURIComponent(trimmedBrand)}`,
+      {
+        method: 'GET',
+        bustCache: forceRefresh,
+        retryGet: true,
+      }
     );
-    return Array.isArray(data) ? data.map((ev) => mapBackendEventToEventItem(ev)) : [];
+    const mapped = Array.isArray(data) ? data.map((ev) => mapBackendEventToEventItem(ev)) : [];
+    writeCache(cacheKey, mapped, CREATOR_DATA_TTL);
+    return mapped;
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
       return [];
@@ -801,26 +1020,36 @@ export interface CreatorDashboardData {
   events: EventItem[];
 }
 
-export async function getCreatorDashboard(brandName: string): Promise<CreatorDashboardData> {
+export async function getCreatorDashboard(
+  brandName: string,
+  forceRefresh = false
+): Promise<CreatorDashboardData> {
+  const trimmedBrand = brandName.trim();
+  const cacheKey = `creator:dashboard:${trimmedBrand.toLowerCase()}`;
+
   try {
     const data = await apiFetch<{
       totalRevenue?: number;
       totalTickets?: number;
       totalTicket?: number;
       events?: BackendEvent[];
-    }>(`/event/getDashboard?brand=${encodeURIComponent(brandName.trim())}`, {
+    }>(`/event/getDashboard?brand=${encodeURIComponent(trimmedBrand)}`, {
       method: 'GET',
+      bustCache: forceRefresh,
+      retryGet: true,
     });
 
     const eventsList = Array.isArray(data?.events)
       ? data.events.map((ev) => mapBackendEventToEventItem(ev))
       : [];
 
-    return {
+    const result: CreatorDashboardData = {
       totalRevenue: Number(data?.totalRevenue || 0),
       totalTickets: Number(data?.totalTickets ?? data?.totalTicket ?? 0),
       events: eventsList,
     };
+    writeCache(cacheKey, result, CREATOR_DATA_TTL);
+    return result;
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
       return { totalRevenue: 0, totalTickets: 0, events: [] };
@@ -833,7 +1062,7 @@ export async function updateEventWithTables(params: {
   event: EventItem;
   brandName: string;
   imageFile?: File | null;
-}): Promise<void> {
+}): Promise<EventItem | null> {
   const { event, brandName, imageFile } = params;
 
   const editableTables = event.ticketTiers.filter((t) => t.tableId !== undefined);
@@ -843,7 +1072,7 @@ export async function updateEventWithTables(params: {
       body: {
         tables: editableTables.map((t) => ({
           id: t.tableId,
-          tableName: t.name,
+          tableName: t.name.trim(),
           tablePrice: Number(t.price) || 0,
           tableCapacity: Number(t.total) || 0,
           available_tables: Number(t.available ?? t.total) || 0,
@@ -852,20 +1081,25 @@ export async function updateEventWithTables(params: {
     });
   }
 
+  const primaryPrice =
+    event.ticketTiers.length > 0
+      ? String(event.ticketTiers[0].price ?? 0)
+      : event.backendPrices?.price ?? String(event.startingPrice || 0);
+
   const formData = new FormData();
   formData.append('event_id', event.id);
-  formData.append('brand_name', brandName || event.organizer.name || '');
-  formData.append('event_name', event.title);
-  formData.append('event_address', event.location.address || event.location.venue);
+  formData.append('brand_name', (brandName || event.organizer.name || '').trim());
+  formData.append('event_name', event.title.trim());
+  formData.append('event_address', (event.location.address || event.location.venue).trim());
   formData.append('time_in', event.time || '');
   formData.append('time_out', event.timeOut || '');
   formData.append('summary', event.description || '');
-  formData.append('price', event.backendPrices?.price ?? String(event.startingPrice || 0));
+  formData.append('price', primaryPrice);
   formData.append('category', event.category || '');
   formData.append('date', event.date.slice(0, 10));
-  formData.append('account_name', event.payout?.accountName || '');
-  formData.append('account_number', event.payout?.accountNumber || '');
-  formData.append('bank', event.payout?.bank || '');
+  formData.append('account_name', (event.payout?.accountName || '').trim());
+  formData.append('account_number', (event.payout?.accountNumber || '').trim());
+  formData.append('bank', (event.payout?.bank || '').trim());
   formData.append('vip_price', event.backendPrices?.vip_price ?? '0');
   formData.append('vvip_price', event.backendPrices?.vvip_price ?? '0');
   formData.append('table_price', event.backendPrices?.table_price ?? '0');
@@ -875,10 +1109,35 @@ export async function updateEventWithTables(params: {
     formData.append('file', imageFile);
   }
 
-  await apiFetch('/event/updateEvent', {
+  const updateRes = await apiFetch<{
+    updatedEvent?: BackendEvent;
+    event?: BackendEvent;
+  }>('/event/updateEvent', {
     method: 'PUT',
     body: formData,
   });
+
+  invalidateAllEventCaches(event.id);
+  invalidateCreatorCaches();
+  invalidateCache('tickets:user');
+  invalidateCache('interests:');
+
+  const rawUpdated = updateRes?.updatedEvent || updateRes?.event;
+  if (rawUpdated && typeof rawUpdated === 'object' && 'event_name' in rawUpdated) {
+    const mapped = mapBackendEventToEventItem(rawUpdated);
+    return {
+      ...mapped,
+      ticketTiers:
+        rawUpdated.table_categories && rawUpdated.table_categories.length > 0
+          ? mapped.ticketTiers
+          : event.ticketTiers,
+      attendeesCount: Math.max(mapped.attendeesCount, event.attendeesCount || 0),
+      purchaseCount: Math.max(mapped.attendeesCount, event.attendeesCount || 0),
+      ticketsSold: Math.max(mapped.attendeesCount, event.attendeesCount || 0),
+    };
+  }
+
+  return null;
 }
 
 export async function deleteEvent(eventId: string): Promise<void> {
@@ -887,11 +1146,156 @@ export async function deleteEvent(eventId: string): Promise<void> {
     method: 'DELETE',
     body: payload,
   });
+
+  invalidateAllEventCaches(eventId);
+  invalidateCreatorCaches();
+  invalidateCache('tickets:user');
+  invalidateCache('interests:');
 }
 
 // ============================================================================
 // TICKET CHECKOUT & GATE SCANNER APIs
 // ============================================================================
+
+export interface BackendAttendedTicket {
+  id: number | string;
+  user_id?: number | string;
+  event_id?: number | string;
+  attended_at?: string | null;
+  email?: string | null;
+  qrcode_url?: string | null;
+  token?: string | null;
+  ticket_code?: string | null;
+  ticket_type?: string | null;
+  isVerified?: boolean;
+  verified_at?: string | null;
+  created_at?: string | null;
+  event_name?: string | null;
+  event_address?: string | null;
+  date?: string | null;
+  time_in?: string | null;
+  time_out?: string | null;
+  picture?: string | null;
+  category?: string | null;
+  summary?: string | null;
+  price?: number | string | null;
+  event?: {
+    id?: number | string;
+    event_name?: string | null;
+    event_address?: string | null;
+    date?: string | null;
+    time_in?: string | null;
+    time_out?: string | null;
+    picture?: string | null;
+    category?: string | null;
+    summary?: string | null;
+    price?: number | string | null;
+  } | null;
+}
+
+export function mapBackendTicketToPurchasedTicket(
+  raw: BackendAttendedTicket,
+  user?: UserProfile | null
+): PurchasedTicket {
+  const ticketId = String(raw.ticket_code || raw.token || raw.id);
+  const orderId = raw.id ? `ORD-${raw.id}` : `ORD-${ticketId}`;
+  const eventId = String(raw.event_id ?? raw.event?.id ?? '');
+  const eventTitle = String(raw.event?.event_name || raw.event_name || 'Echelontix Event');
+  const eventImage = getProcessedImageUrl(raw.event?.picture || raw.picture);
+  const eventDate = String(
+    raw.event?.date || raw.date || new Date().toISOString().slice(0, 10)
+  );
+  const eventTime = String(raw.event?.time_in || raw.time_in || '08:00 PM');
+  const address = String(raw.event?.event_address || raw.event_address || '');
+  const addressParts = address
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const venue = addressParts[0] || address || 'Lagos Venue';
+  const city =
+    addressParts.length > 1 ? addressParts[addressParts.length - 1] : addressParts[0] || 'Lagos';
+  const rawPrice = raw.event?.price ?? raw.price ?? 0;
+  const pricePaid = Number(rawPrice) || 0;
+  const email = String(raw.email || user?.email || '');
+
+  return {
+    ticketId,
+    orderId,
+    eventId,
+    eventTitle,
+    eventImage,
+    eventDate,
+    eventTime,
+    venue,
+    city,
+    tierName: String(raw.ticket_type || 'Regular'),
+    pricePaid,
+    quantity: 1,
+    holderName: user?.name || (email ? email.split('@')[0] : 'VIP Guest'),
+    holderEmail: email,
+    holderPhone: String(user?.phone || ''),
+    qrCodeValue: String(raw.token || raw.ticket_code || ticketId),
+    purchaseDate: String(raw.attended_at || raw.created_at || new Date().toISOString()),
+    status: raw.isVerified ? 'used' : 'valid',
+  };
+}
+
+export function getCachedAttendedEvents(): PurchasedTicket[] | null {
+  return readCache<PurchasedTicket[]>('tickets:user', true)?.data ?? null;
+}
+
+export async function getAttendedEvents(
+  forceRefresh = false,
+  user?: UserProfile | null
+): Promise<PurchasedTicket[]> {
+  if (!forceRefresh) {
+    const cached = readCache<PurchasedTicket[]>('tickets:user', false);
+    if (cached?.data) {
+      return cached.data;
+    }
+  }
+
+  try {
+    const data = await apiFetch<
+      | BackendAttendedTicket[]
+      | {
+          event?: BackendAttendedTicket[];
+          events?: BackendAttendedTicket[];
+          tickets?: BackendAttendedTicket[];
+        }
+    >('/event/getAttendedEvents', {
+      method: 'GET',
+      bustCache: forceRefresh,
+      retryGet: true,
+    });
+
+    const list = Array.isArray(data)
+      ? data
+      : Array.isArray(data?.event)
+      ? data.event
+      : Array.isArray(data?.events)
+      ? data.events
+      : Array.isArray(data?.tickets)
+      ? data.tickets
+      : [];
+
+    const mapped = list
+      .map((item) => mapBackendTicketToPurchasedTicket(item, user))
+      .sort((a, b) => {
+        const tsA = Date.parse(a.purchaseDate) || 0;
+        const tsB = Date.parse(b.purchaseDate) || 0;
+        return tsB - tsA;
+      });
+
+    writeCache('tickets:user', mapped, USER_TICKETS_TTL);
+    return mapped;
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) {
+      return [];
+    }
+    throw err;
+  }
+}
 
 export async function attendEvent(params: {
   event_id: string;
@@ -915,6 +1319,10 @@ export async function attendEvent(params: {
   );
   const ticketCode = String(ticketObj.ticket_code || token);
 
+  invalidateAllEventCaches(params.event_id);
+  invalidateCreatorCaches();
+  invalidateCache('tickets:user');
+
   return { token, ticketCode, raw: data };
 }
 
@@ -927,22 +1335,37 @@ export interface VerifiedTicketResponse {
 
 export async function verifyTicketToken(token: string): Promise<VerifiedTicketResponse> {
   const payload = new URLSearchParams({ token });
-  return apiFetch<VerifiedTicketResponse>('/event/verifyToken', {
+  const res = await apiFetch<VerifiedTicketResponse>('/event/verifyToken', {
     method: 'POST',
     body: payload,
   });
+  invalidateCache('tickets:user');
+  invalidateCreatorCaches();
+  return res;
 }
 
 // ============================================================================
 // USER INTERESTS APIs
 // ============================================================================
 
-export async function getInterestedEvents(): Promise<{
+export async function getInterestedEvents(forceRefresh = false): Promise<{
   interests: string[];
   events: EventItem[];
 }> {
+  if (!forceRefresh) {
+    const cached = readCache<{ interests: string[]; events: EventItem[] }>(
+      'interests:events',
+      false
+    );
+    if (cached?.data) {
+      return cached.data;
+    }
+  }
+
   const data = await apiFetch<Record<string, any>>('/user/interestedEvents', {
     method: 'GET',
+    bustCache: forceRefresh,
+    retryGet: true,
   });
 
   let interests: string[] = [];
@@ -970,7 +1393,9 @@ export async function getInterestedEvents(): Promise<{
     }
   }
 
-  return { interests, events };
+  const result = { interests, events };
+  writeCache('interests:events', result, USER_INTERESTS_TTL);
+  return result;
 }
 
 export async function addUserInterests(interests: string[]): Promise<void> {
@@ -981,4 +1406,5 @@ export async function addUserInterests(interests: string[]): Promise<void> {
     method: 'POST',
     body: params,
   });
+  invalidateCache('interests:');
 }

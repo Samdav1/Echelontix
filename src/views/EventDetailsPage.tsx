@@ -32,7 +32,7 @@ import {
 } from 'lucide-react';
 import { EventItem, TicketTier, PurchasedTicket, UserProfile } from '../types';
 import { formatNaira, formatDate, getTimeRemaining, isEventPast } from '../utils/formatters';
-import { ApiError, attendEvent, getEventById, isApiConfigured } from '../services/api';
+import { ApiError, attendEvent, getEventById, getTicketPurchaseCount, isApiConfigured } from '../services/api';
 import { copyTextToClipboard, getEventShareUrl } from '../utils/eventLinks';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
@@ -305,6 +305,28 @@ export const EventDetailsPage: React.FC<EventDetailsPageProps> = ({
       setIssuedTicketsCount(createdTickets.length);
       setCheckoutStep('success');
 
+      setLiveEvent((prev) => {
+        if (!prev) return prev;
+        const nextCount = getTicketPurchaseCount(prev) + createdTickets.length;
+        return {
+          ...prev,
+          attendeesCount: nextCount,
+          purchaseCount: nextCount,
+          ticketsSold: nextCount,
+          ticketTiers: prev.ticketTiers.map((tier) =>
+            tier.id === selectedTier.id
+              ? { ...tier, available: Math.max(0, (tier.available || 0) - createdTickets.length) }
+              : tier
+          ),
+        };
+      });
+
+      if (isApiConfigured()) {
+        getEventById(liveEvent.id, true)
+          .then((fresh) => setLiveEvent(fresh))
+          .catch(() => {});
+      }
+
       try {
         confetti({
           particleCount: 80,
@@ -501,7 +523,13 @@ export const EventDetailsPage: React.FC<EventDetailsPageProps> = ({
 
         <div className="flex items-center gap-1.5 text-xs text-zinc-400">
           <Users className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span>{event.attendeesCount} verified attendees registered</span>
+          <span>
+            {(() => {
+              const count = getTicketPurchaseCount(liveEvent);
+              if (count === 0) return 'Be the first to grab a ticket';
+              return `${count.toLocaleString()} ${count === 1 ? 'ticket' : 'tickets'} sold`;
+            })()}
+          </span>
         </div>
       </div>
 

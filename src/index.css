@@ -112,3 +112,13 @@
 .animate-float {
   animation: subtleFloat 5s ease-in-out infinite;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float,
+  .animate-ping,
+  .animate-pulse,
+  .animate-bounce,
+  .shimmer-gold {
+    animation: none !important;
+  }
+}

@@ -25,14 +25,20 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   return (
     <section className="relative min-h-[90vh] lg:min-h-screen flex items-center justify-center pt-24 pb-16 overflow-hidden bg-[#070709]">
       
-      {/* Cinematic Ambient Background Lights */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+      {/* Cinematic Ambient Background Lights (lightweight radial on mobile, blurs on desktop) */}
+      <div
+        className="absolute inset-0 pointer-events-none overflow-hidden"
+        style={{
+          background:
+            'radial-gradient(ellipse 80% 50% at 50% 10%, rgba(229, 169, 60, 0.14) 0%, transparent 70%)',
+        }}
+      >
         {/* Deep gold radial glow */}
-        <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[650px] sm:w-[900px] h-[500px] bg-linear-to-b from-[#E5A93C]/20 via-[#9E7019]/10 to-transparent blur-[120px] rounded-full" />
+        <div className="hidden sm:block absolute -top-40 left-1/2 -translate-x-1/2 w-[900px] h-[500px] bg-linear-to-b from-[#E5A93C]/20 via-[#9E7019]/10 to-transparent blur-[120px] rounded-full" />
         
         {/* Subtle cyan/violet ambient accent */}
-        <div className="absolute top-1/3 -left-32 w-[350px] h-[350px] bg-indigo-600/10 blur-[100px] rounded-full" />
-        <div className="absolute top-1/2 -right-32 w-[350px] h-[350px] bg-amber-500/10 blur-[100px] rounded-full" />
+        <div className="hidden sm:block absolute top-1/3 -left-32 w-[350px] h-[350px] bg-indigo-600/10 blur-[100px] rounded-full" />
+        <div className="hidden sm:block absolute top-1/2 -right-32 w-[350px] h-[350px] bg-amber-500/10 blur-[100px] rounded-full" />
 
         {/* Dark Vignette Gradients */}
         <div className="absolute inset-0 bg-linear-to-t from-[#070709] via-transparent to-[#070709]/80" />

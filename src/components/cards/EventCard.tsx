@@ -1,8 +1,8 @@
 import React from 'react';
-import { motion } from 'motion/react';
 import { MapPin, Star, Heart, Ticket, Users, ShieldCheck, Sparkles } from 'lucide-react';
 import { EventItem } from '../../types';
 import { formatNaira, formatShortDate, getEventTimeStatus } from '../../utils/formatters';
+import { getTicketPurchaseCount } from '../../services/api';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 
@@ -26,13 +26,12 @@ export const EventCard: React.FC<EventCardProps> = ({
   const isPast = eventStatus === 'past';
   const isLive = eventStatus === 'live';
   const formattedPrice = formatNaira(event.startingPrice);
-  const capacityPercent = Math.min(100, Math.round((event.attendeesCount / event.maxCapacity) * 100));
+  const purchaseCount = getTicketPurchaseCount(event);
+  const capacityPercent = Math.min(100, Math.round((purchaseCount / Math.max(1, event.maxCapacity)) * 100));
 
   return (
-    <motion.div
-      whileHover={{ y: -6 }}
-      transition={{ duration: 0.25, ease: 'easeOut' }}
-      className="group relative bg-[#0E0E16] rounded-xl sm:rounded-2xl overflow-hidden border border-white/10 hover:border-[#E5A93C]/50 transition-all duration-300 flex flex-col justify-between shadow-xl shadow-black/40 hover:shadow-[#E5A93C]/15"
+    <div
+      className="group relative bg-[#0E0E16] rounded-xl sm:rounded-2xl overflow-hidden border border-white/10 hover:border-[#E5A93C]/50 transition-transform duration-200 sm:hover:-translate-y-1 flex flex-col justify-between shadow-xl shadow-black/40 hover:shadow-[#E5A93C]/15"
     >
       {/* Top Image Container with Zoom Effect */}
       <div 
@@ -43,7 +42,8 @@ export const EventCard: React.FC<EventCardProps> = ({
           src={event.image}
           alt={event.title}
           loading="lazy"
-          className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-108 brightness-95 group-hover:brightness-105"
+          decoding="async"
+          className="w-full h-full object-cover transition-transform duration-300 ease-out sm:group-hover:scale-105 brightness-95 sm:group-hover:brightness-105"
         />
 
         {/* Gradient Overlay for Netflix/Cinema Vibe */}
@@ -151,7 +151,11 @@ export const EventCard: React.FC<EventCardProps> = ({
               {capacityPercent >= 85 ? (
                 <span className="text-amber-400 font-semibold truncate">Fast ({capacityPercent}%)</span>
               ) : (
-                <span className="truncate">{event.attendeesCount} Going</span>
+                <span className="truncate">
+                  {purchaseCount === 0
+                    ? 'Be the first'
+                    : `${purchaseCount.toLocaleString()} Going`}
+                </span>
               )}
             </span>
             <span className="hidden sm:inline text-zinc-500 font-mono">{event.time}</span>
@@ -197,6 +201,6 @@ export const EventCard: React.FC<EventCardProps> = ({
         </div>
 
       </div>
-    </motion.div>
+    </div>
   );
 };

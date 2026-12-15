@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import {
   Search,
   MapPin,
@@ -174,31 +173,18 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({
   };
 
   const renderEventsGrid = (items: EventItem[]) => (
-    <motion.div
-      layout
-      className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-6"
-    >
-      <AnimatePresence mode="popLayout">
-        {items.map((event) => (
-          <motion.div
-            layout
-            key={event.id}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.2 }}
-          >
-            <EventCard
-              event={event}
-              isSaved={savedEventIds.includes(event.id)}
-              onToggleSave={onToggleSave}
-              onSelectEvent={onSelectEvent}
-              onQuickBuy={onQuickBuy}
-            />
-          </motion.div>
-        ))}
-      </AnimatePresence>
-    </motion.div>
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-6">
+      {items.map((event) => (
+        <EventCard
+          key={event.id}
+          event={event}
+          isSaved={savedEventIds.includes(event.id)}
+          onToggleSave={onToggleSave}
+          onSelectEvent={onSelectEvent}
+          onQuickBuy={onQuickBuy}
+        />
+      ))}
+    </div>
   );
 
   const sectionMeta: Record<

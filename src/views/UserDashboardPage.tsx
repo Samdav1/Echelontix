@@ -154,7 +154,7 @@ export const UserDashboardPage: React.FC<UserDashboardPageProps> = ({
     try {
       if (isApiConfigured()) {
         await addUserInterests(selectedInterests);
-        const refreshed = await getInterestedEvents().catch(() => ({
+        const refreshed = await getInterestedEvents(true).catch(() => ({
           interests: selectedInterests,
           events: recommendedEvents,
         }));
@@ -471,9 +471,18 @@ export const UserDashboardPage: React.FC<UserDashboardPageProps> = ({
               purchasedTickets.map((rc) => (
                 <div key={rc.ticketId} className="p-4 rounded-xl bg-white/5 border border-white/8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs font-mono font-bold text-[#FDE68A]">{rc.orderId}</span>
                       <span className="text-[10px] text-zinc-400 font-mono">{formatDate(rc.purchaseDate)}</span>
+                      <span
+                        className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded-full border ${
+                          rc.status === 'used'
+                            ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                            : 'bg-[#E5A93C]/15 border-[#E5A93C]/30 text-[#FDE68A]'
+                        }`}
+                      >
+                        {rc.status === 'used' ? 'Verified / Used' : 'Active Pass'}
+                      </span>
                     </div>
                     <h4 className="text-sm font-bold text-white mt-0.5">{rc.eventTitle}</h4>
                     <p className="text-xs text-zinc-400">{rc.tierName} (×{rc.quantity}) • Pass {rc.ticketId}</p>

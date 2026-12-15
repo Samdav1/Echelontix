@@ -1,4 +1,3 @@
-import jsPDF from 'jspdf';
 import QRCode from 'qrcode';
 import { PurchasedTicket } from '../types';
 import { formatDate, formatNaira } from './formatters';
@@ -487,6 +486,7 @@ export async function downloadTicketPassPdf(
   ctx.font = 'bold 12px monospace';
   ctx.fillText('ECHELONTIX • WWW.ECHELONTIX.COM', W / 2, 1506);
 
+  const { default: jsPDF } = await import('jspdf');
   const imgData = canvas.toDataURL('image/png', 1.0);
   const pdfWidth = 108;
   const pdfHeight = (H * pdfWidth) / W;
